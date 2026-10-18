@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 24 suítes / 747 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 32 suítes / 914 asserções) **zeradas de falhas**.
 
 ---
 
@@ -236,6 +236,16 @@ Site distrital onde administradores e líderes de departamento publicam **escala
     - *Pedido do usuário (18/10):* "se eu cliquei para marcar todas as agendas nesse filtro, esse botão precisa ficar com a borda azul; se eu cliquei em somente as minhas, precisa ficar a borda em azul".
     - **Implementação:** os 3 botões ganharam `id` (`#qTodos`/`#qNenhum`/`#qMinhas`), CSS `.quick button.on` (borda + texto + fundo em azul) e o estado `S.quick` (`todos`/`nenhum`/`minhas`/`null`), atualizado por `setAll()`/`setMine()` e pintado por **`renderQuick()`** chamado no fim de `renderSide()`. O destaque **acompanha a seleção**: clicar numa agenda na mão tira o que não corresponde mais e reacende sozinho (ex.: marcar tudo de volta → "✔ Todos"); trocar de módulo zera (`switchMod`); sem nenhuma agenda própria, o destaque fica no "Só as minhas" que foi clicado. Bônus: **`pickChurch()` do Admin Local fechado de vez** — antes, se a igreja ainda não estava escolhida (`S.church` null), o cartão de outra igreja passava; agora o papel com igreja fixa (`myChurch`) sempre cai na igreja dele.
     - **Testes:** suíte nova `test_quick_body.js` (**15 asserções**); além disso **11 testes desatualizados** em 6 suítes foram atualizados para as mudanças legítimas do app (rodapé → menu Links Externos, `meBox` → `perfTip`, grupo "ESCALAS" → "Filtro Escalas", badge com espaço, trava de igreja do Admin Local, marcador do `admBox`). **Suíte total: 24 suítes / 747 asserções, todas verdes.**
+11. **Lote de pendências executado em 18/10 — ✅ TODAS CONCLUÍDAS (detalhes no `PENDENCIAS.md`, seção "Concluídas"):**
+    - **(1) Admin Local não cadastra administradores nem usuários de outra igreja** — commit `fd3e740`: `saveUser()` recusa `admin_dist`/`admin_local` (só `visitante`/`membro`), `#usIgreja` travada na igreja dele, `fillNivel()`/`ig.disabled` na interface, `admin_local` não rebaixa nem exclui administradores, e reforço no banco com a trigger `supabase_trava_nivel.sql`.
+    - **(2) Zoom da grade no celular** — commit `89abc8c`: caminho robusto pela largura **`--diaW`** (funciona no Safari/iPhone, onde `zoom:` CSS não serve), `zoomctl` liberado no mobile, impressão não herda o zoom.
+    - **(3) Pastoral e Associação lado a lado no celular** — commit `d797e47`: cada grupo embrulhado em `.gblk` (`display:contents` no desktop = layout intacto; grid 2 colunas no celular).
+    - **(4) Excluir usuário não apaga as escalas** — commit `4588a05`: teste de regressão (protótipo + `on delete set null` no banco) + **`autorNome`** na escala com leitura em fallback, então o nome do autor sobrevive à exclusão.
+    - **(5) Destaque da última agenda clicada** — commit `bf4d605`: classe `.last` com **azul fixo** `rgba(47,140,255)`, só na sessão (`S.lastDep`), fora da impressão.
+    - **Programação na nuvem** — commit `d887e0f`: `pgRows()` semeia **sem gravar**; o banco só recebe a linha no **1º edit** (`sbPgPush`); linha `[]` não ressuscita a semente.
+    - **Importador de PDF da Lista de Oficiais** — commit `ad35b68`: botão **📄 Importar do PDF** (admin), `pdf.js` 3.11.174 via cdnjs carregado só na 1ª vez, parser `pdfLinhas()` puro (âncoras de coluna pelo cabeçalho, remenda de fragmentos, quebras de linha, dedup, sem Contatos, cargos traduzidos), validações (só PDF, máx. 2 MB, `canAdmin()`), `confirm` antes de substituir, grava `OFPSTORE` **e** o anexo `OFPDF` em base64. **Validado contra o pdf.js real + `oficiais2026.pdf`: 73 linhas / 19 departamentos idênticos ao `oficiais.json`.**
+    - **Ordem alfabética nos 3 grupos do filtro lateral** — commit `46c4c5e`: Filtro Escalas, Agenda Pastoral e Agenda Associação (e os grupos dos módulos Pastoral/Associação) em `localeCompare` pt-BR, sem alterar a ordem do array `DEPTS`.
+    - **Testes novos:** `test_pdfimp_body.js` (41), `test_az_body.js` (17) e +3 em `cloud_etapa3_body.js` (70 → 73). **Suíte total: 32 suítes / 914 asserções, todas verdes.** Todos os commits são **locais — nada empurrado** (perguntar antes de qualquer `git push`).
 
 ---
 
@@ -247,10 +257,10 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 747 asserções / 24 suítes
-# (623 + 8 de tema do protótipo + 66 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento)
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 914 asserções / 32 suítes
+# (746 + 8 de tema do protótipo + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 13 autor + 17 pgseed)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
-node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (45)
+node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
 node "$env:TEMP\opencode\test_church.js" test_membro_body.js   # nível membro (19)
 node "$env:TEMP\opencode\test_church.js" test_pastor_body.js   # pastor distrital (16)
 node "$env:TEMP\opencode\test_church.js" test_oficial_body.js # lista de oficiais (59)
@@ -268,9 +278,15 @@ node "$env:TEMP\opencode\test_church.js" test_limpeza_body.js # código morto + 
 node "$env:TEMP\opencode\test_church.js" test_menores_body.js # guarda/S.on/ano (19)
 node "$env:TEMP\opencode\test_church.js" test_offdays_body.js # dias de fora do mês + estrutura da grade (31)
 node "$env:TEMP\opencode\test_church.js" test_quick_body.js  # destaque (borda azul) do filtro rápido (15)
+node "$env:TEMP\opencode\test_church.js" test_zoom_body.js   # zoom da grade no celular (13)
+node "$env:TEMP\opencode\test_church.js" test_gblk_body.js   # Pastoral x Associação lado a lado no celular (13)
+node "$env:TEMP\opencode\test_church.js" test_autor_body.js  # autor da escala (autor_nome) + delUser x escalas (14)
+node "$env:TEMP\opencode\test_church.js" test_lastdep_body.js # destaque azul da última agenda clicada (22)
+node "$env:TEMP\opencode\test_church.js" test_pdfimp_body.js # importador de PDF da Lista de Oficiais (41)
+node "$env:TEMP\opencode\test_church.js" test_az_body.js     # ordem alfabética dos 3 grupos do filtro (17)
 node "$env:TEMP\opencode\test_church.js" test_theme.js                        # tema (8)
 
-# Etapa 3 — gravação (Supabase falso em memória) — 66 asserções
+# Etapa 3 — gravação (Supabase falso em memória) — 73 asserções
 node "$env:TEMP\opencode\cloud_harness.js" cloud_etapa3_body.js
 
 # Edge Function criar-usuario (fallback + cria/exclui contas) — 18 asserções
@@ -282,7 +298,11 @@ node "$env:TEMP\opencode\cloud_harness.js" test_demo_body.js
 # Vazamento: nada local/protótipo grava no banco (12 asserções)
 node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 
-# Suíte de 1 só vez (24 suítes | 747 asserções)
+# Autor da escala na nuvem (13 asserções) + semente de programação na nuvem (17)
+node "$env:TEMP\opencode\cloud_harness.js" cloud_autor_body.js
+node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
+
+# Suíte de 1 só vez (32 suítes | 914 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)
