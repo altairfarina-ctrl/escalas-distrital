@@ -193,6 +193,14 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
  background:var(--field);color:var(--ink);font:600 13.5px var(--f-body)}
 .deprow .dname:focus,.deprow .dtype:focus,.deprow .dsig:focus{outline:2px solid var(--blue)}
 .deprow .dsig.semsig{border-color:#FF5C5C;box-shadow:0 0 0 1px rgba(255,92,92,.45)}   /* sigla obrigatória (18/10) */
+/* opções do modal excluir agenda: Inativa (padrão), mover, excluir — 18/10 */
+#depDelOpts .dopt{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border-2);border-radius:11px;margin-bottom:7px;cursor:pointer;background:var(--field)}
+#depDelOpts .dopt input{margin-top:3px;accent-color:var(--blue)}
+#depDelOpts .dopt.perigo{border-color:var(--red)}
+#depDelOpts .dopt.perigo input{accent-color:var(--red)}
+#depDelOpts .doptSub{margin:-3px 0 7px 30px}
+#depDelOpts .doptSub select{width:100%;min-height:38px;padding:6px 9px;border-radius:10px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
+#depDelOpts .doptSub select:disabled{opacity:.5;cursor:not-allowed}
 .deprow.trav{opacity:.9}
 .deprow.trav input,.deprow.trav select{opacity:.6;cursor:not-allowed}
 .deprow .travico{display:flex;align-items:center;justify-content:center;height:40px;font-size:16px;opacity:.75}
@@ -981,14 +989,22 @@ footer .sw input{width:16px;height:16px}
   </div>
 </div>
 
-<!-- ===== MODAL EXCLUIR AGENDA COM ESCALAS (18/10): as escalas são MOVIDAS, nunca apagadas ===== -->
+<!-- ===== MODAL EXCLUIR AGENDA COM ESCALAS (18/10): 3 destinos — Inativa (padrão), outra agenda ou excluir ===== -->
 <div class="ovl" id="depDelOvl" onclick="if(event.target===this)this.classList.remove('on')">
-  <div class="modal" style="max-width:480px">
+  <div class="modal" style="max-width:520px">
     <h3>Excluir a agenda</h3>
     <p class="sub" id="depDelMsg"></p>
-    <select id="depDelDest" style="width:100%;min-height:42px;padding:8px 10px;border-radius:11px;border:1px solid var(--border-2);background:var(--field);color:var(--text)"></select>
+    <div id="depDelOpts">
+      <label class="dopt"><input type="radio" id="odInativa" name="odDel" checked onchange="depDelModo()">
+        <span>🗄 <b>Guardar na Inativa</b> — as escalas continuam salvas, mas fora de todas as listas</span></label>
+      <label class="dopt"><input type="radio" id="odMover" name="odDel" onchange="depDelModo()">
+        <span>↔ <b>Mover para outra agenda:</b></span></label>
+      <div class="doptSub"><select id="depDelDest" disabled></select></div>
+      <label class="dopt perigo"><input type="radio" id="odExcluir" name="odDel" onchange="depDelModo()">
+        <span>🗑 <b>Excluir as escalas</b> também — não dá para desfazer</span></label>
+    </div>
     <div class="evbtns">
-      <button class="btn azul" onclick="depDelConfirma()">Mover escalas e excluir</button>
+      <button class="btn azul" onclick="depDelConfirma()">Confirmar</button>
       <button class="btn" onclick="$('depDelOvl').classList.remove('on')">Cancelar</button>
     </div>
   </div>
@@ -2817,25 +2833,64 @@ async function depDel(id){
   toast(comp?'Agenda distrital excluída de todas as igrejas':'Agenda excluída');
   return;
  }
- // tem escalas: elas NUNCA são apagadas — vão para outra agenda que você escolher (18/10)
+ // tem escalas: o usuário escolhe o destino (18/10) — Inativa (padrão), outra agenda ou excluir
  const dest=DEPTS.filter(x=>x.id!==id&&podeMexer(x.id)).sort(azNomes);
- if(!dest.length){toast('⚠️ Crie outra agenda antes: as escalas desta precisam de um destino');return}
- $('depDelMsg').innerHTML=`A agenda <b>${escOf(d.n)}</b> tem <b>${evs.size}</b> escala${evs.size>1?'s':''} lançada${evs.size>1?'s':''}. Elas <b>não serão apagadas</b> — mova-as para:`;
+ $('depDelMsg').innerHTML=`A agenda <b>${escOf(d.n)}</b> tem <b>${evs.size}</b> escala${evs.size>1?'s':''} lançada${evs.size>1?'s':''}. O que fazer com elas?`;
  $('depDelDest').innerHTML=dest.map(x=>`<option value="${x.id}">${escOf(x.n)}</option>`).join('');
+ $('odMover').disabled=!dest.length;          // sem outra agenda, a opção "mover" fica travada
+ $('odInativa').checked=true; $('odMover').checked=false; $('odExcluir').checked=false;
+ depDelModo();
  DEPDEL=id;
  $('depDelOvl').classList.add('on');
 }
 let DEPDEL=null;
-async function depDelConfirma(){              // move as escalas e SÓ ENTÃO exclui a agenda
- const id=DEPDEL,dest=$('depDelDest').value;
+function depDelModo(){                        // o seletor de destino só liga na opção "mover"
+ $('depDelDest').disabled=!($('odMover').checked&&!$('odMover').disabled);
+}
+async function depDelConfirma(){              // executa a escolha e SÓ ENTÃO exclui a agenda
+ const id=DEPDEL;
+ if(!id)return;
+ const evs=evsDaAgenda(id);
+ const modo=$('odExcluir').checked?'excluir':($('odMover').checked&&!$('odMover').disabled?'mover':'inativa');
+ const destinoMover=$('depDelDest').value;
+ if(modo==='mover'&&!destinoMover){toast('Escolha a agenda de destino das escalas');return}
+ if(modo==='excluir'&&evs.size&&!confirm(`Excluir ${evs.size} escala${evs.size>1?'s':''} desta agenda?\nEssa parte não dá para desfazer.`))return;
  $('depDelOvl').classList.remove('on');
- if(!id||!dest)return;
- const nd=D(dest)||{n:''};
- if(sbAtivo()&&!await sbEnvia('mover as escalas da agenda',()=>SB.from('events').update({department_id:dest,distrital:!!SHARED[dest]}).eq('department_id',id)))return;
+ if(modo==='excluir'){                        // apaga as escalas junto (é a única das 3 opções que perde dados)
+  if(sbAtivo()&&!await sbEnvia('excluir as escalas da agenda',()=>SB.from('events').delete().eq('department_id',id)))return;
+  listasEv().forEach(a=>{for(let k=a.length-1;k>=0;k--)if(a[k].dep===id)a.splice(k,1)});
+  await depExclui(id);
+  toast(`Agenda excluída — ${evs.size} escala${evs.size>1?'s':''} apagada${evs.size>1?'s':''} junto com ela`);
+  return;
+ }
+ // mover para outra agenda OU guardar na Inativa: as escalas são ENDEREÇADAS de novo, nunca apagadas
+ let dest;
+ if(modo==='mover')dest=destinoMover;
+ else{ dest=await depInativa(); if(!dest)return }
+ const nd=modo==='mover'?(D(dest)||{n:''}):{n:'Inativa'};
+ const dist=modo==='mover'?!!SHARED[dest]:false;   // a Inativa nunca é agenda do distrito
+ if(sbAtivo()&&!await sbEnvia('mover as escalas da agenda',()=>SB.from('events').update({department_id:dest,distrital:dist}).eq('department_id',id)))return;
  const n=new Set();
- listasEv().forEach(a=>{for(const e of a)if(e&&e.dep===id){e.dep=dest;e.distrital=!!SHARED[dest];n.add(e.id)}});
+ listasEv().forEach(a=>{for(const e of a)if(e&&e.dep===id){e.dep=dest;e.distrital=dist;n.add(e.id)}});
  await depExclui(id);
- toast(`Agenda excluída — ${n.size} escala${n.size>1?'s':''} movida${n.size>1?'s':''} para "${nd.n}" ✔`);
+ toast(modo==='inativa'
+   ? `Agenda excluída — ${n.size} escala${n.size>1?'s':''} guardada${n.size>1?'s':''} na Inativa (fora das listas) ✔`
+   : `Agenda excluída — ${n.size} escala${n.size>1?'s':''} movida${n.size>1?'s':''} para "${nd.n}" ✔`);
+}
+async function depInativa(){                  // id da agenda fictícia "Inativa" — ativa:false, nunca recarrega nas listas
+ if(sbAtivo()){
+  const ig=sbIgId();
+  if(!ig){toast('⚠️ Escolha uma igreja antes de guardar na Inativa');return null}
+  const r=await sbResposta('localizar a agenda Inativa',()=>SB.from('departments').select('id').eq('name','Inativa').eq('ativa',false).eq('church_id',ig));
+  if(r===null)return null;
+  const achada=(r.data||[])[0];
+  if(achada)return achada.id;
+  const id='inat'+Date.now();
+  const cr=await sbResposta('criar a agenda Inativa',()=>SB.from('departments').insert({id:id,key:id,church_id:ig,name:'Inativa',color:'#8A93A6',sigla:'INA',tooltip:'Escalas guardadas — fora das listas',tipo:'normal',ativa:false,ordem:++SBORDEM}));
+  if(!cr)return null;
+  return id;
+ }
+ return 'inativa';                            // protótipo offline: id fixo, sem objeto — jamais entra em DEPTS
 }
 async function depExclui(id){                 // só some com a agenda (as escalas já foram movidas)
  const comp=!!SHARED[id];
