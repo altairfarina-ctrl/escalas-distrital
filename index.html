@@ -164,7 +164,7 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 /* agendas em 2 colunas que ENCHEM DE CIMA A BAIXO (18/10): a lista alfabética
    continua da 1ª coluna para a 2ª — lido de cima a baixo, sempre em ordem */
 #agList{columns:2;column-gap:6px}
-#agList .ghead{break-inside:avoid;break-after:avoid-column}
+#agList .ghead{break-inside:avoid;column-span:all}  /* o título ocupa a largura toda e as colunas começam embaixo */
 #agList .sub{break-inside:avoid;break-after:avoid-column}
 .gblk{display:contents}                              /* 3) embrulho dos grupos some no desktop: layout idêntico */
 /* Pastoral e Associação são OUTRAS agendas: voltam a ficar ABAIXO, atravessando as 2 colunas (18/10) */
@@ -482,7 +482,7 @@ footer .sw input{width:16px;height:16px}
   /* no celular o ⚙ Gerenciar agendas volta para o lado do título AGENDAS (posição original) */
   .agh #btnDeps{width:auto;flex:0 0 auto;margin-bottom:0;min-height:34px;padding:5px 14px;font-size:13px}
   #agList{columns:2;column-gap:10px}
-  #agList .ghead{break-inside:avoid;break-after:avoid-column;margin-top:4px}
+  #agList .ghead{break-inside:avoid;column-span:all;margin-top:4px}
   #agList .ag{padding:9px 8px;gap:10px;break-inside:avoid}
   #agList .ag .box{width:19px;height:19px;border-radius:6px}
   #agList .ag .box::after{font-size:12px}

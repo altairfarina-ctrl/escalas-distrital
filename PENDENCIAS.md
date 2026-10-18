@@ -201,6 +201,9 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - **Pastoral e Associação continuam embaixo:** os grupos `.gpast`/`.gassoc` ganharam
   `column-span:all` (exceto o grupo único `sog` dos módulos Pastoral/Associação) —
   atravessam as 2 colunas e ficam abaixo do Filtro Escalas, como antes.
+- **Pastoral e Associação continuam embaixo:** os grupos `.gpast`/`.gassoc` ganharam
+  `column-span:all` (exceto o grupo único `sog` dos módulos Pastoral/Associação) —
+  atravessam as 2 colunas e ficam abaixo do Filtro Escalas, como antes.
 - Teste `test_az_body.js` (17 → **22 asserções**) embaralhando `DEPTS` de propósito
   (emula o Supabase fora de ordem) e conferindo as 4 listas, e `test_gblk_body.js`
   com o CSS das 2 colunas — suíte **33 suítes / 1037 asserções** zerada de falhas.
