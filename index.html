@@ -163,6 +163,7 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 #agList{display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;align-content:start}
 #agList .ghead{grid-column:1/-1}
 #agList .sub{grid-column:1/-1}
+.gblk{display:contents}                              /* 3) embrulho dos grupos some no desktop: layout idêntico */
 #agList .ag{padding:6px 5px;gap:7px;min-width:0}
 #agList .ag .box{width:16px;height:16px}
 #agList .ag .box::after{font-size:10px}
@@ -474,6 +475,12 @@ footer .sw input{width:16px;height:16px}
   #agList .ag .box::after{font-size:12px}
   #agList .ag span{font-size:15px}
   #agList .sub{grid-column:1/-1}                 /* texto avulso (ex.: "nenhuma agenda") ocupa a linha toda */
+
+  /* 3) Pastoral e Associação lado a lado: o embrulho .gblk vira bloco de verdade */
+  #agList .gblk{display:grid;gap:2px 10px}
+  #agList .gblk .ghead{grid-column:1/-1;margin-top:4px}
+  #agList .gfiltro,#agList .gblk.sog{grid-column:1/-1;grid-template-columns:1fr 1fr}
+  #agList .gpast,#agList .gassoc{grid-template-columns:1fr}   /* cada um na sua metade, itens empilhados */
 
   /* ===== menu de perfil (aberto pelo 👤) ===== */
   .perfil{display:none;position:absolute;top:calc(100% + 8px);right:12px;left:12px;
@@ -2455,22 +2462,17 @@ function renderSide(){
  $('mini').innerHTML=h;
  // agendas (grupos com "selecionar todos")
  let g='';
+ const gblk=(cls,conteudo)=>`<div class="gblk ${cls}">${conteudo}</div>`;   // 3) grupo embrulhado (só vira caixa no celular)
  if(S.mod==='pastoral'){
-   const past=DEPTS.filter(d=>d.past).map(d=>d.id);
-   g+=gHead('Pastor Distrital');
-   g+=DEPTS.filter(d=>d.past).map(agRow).join('');
+   g+=gblk('gpast sog',gHead('Pastor Distrital')+DEPTS.filter(d=>d.past).map(agRow).join(''));
  }else if(S.mod==='assoc'){
    const ac=DEPTS.filter(d=>d.assoc);
-   if(ac.length){g+=gHead('ANP – Associação');g+=ac.map(agRow).join('')}
+   if(ac.length)g+=gblk('gassoc sog',gHead('ANP – Associação')+ac.map(agRow).join(''));
  }else{
-   const deps=DEPTS.filter(d=>!d.past&&!d.assoc).map(d=>d.id);
-   const past=DEPTS.filter(d=>d.past).map(d=>d.id);
    const ac=DEPTS.filter(d=>d.assoc);
-   g+=gHead('Filtro Escalas');
-   g+=DEPTS.filter(d=>!d.past&&!d.assoc).map(agRow).join('');
-   g+=gHead('Agenda Pastoral');
-   g+=DEPTS.filter(d=>d.past).map(agRow).join('');
-   if(ac.length){g+=gHead('Agenda Associação');g+=ac.map(agRow).join('')}
+   g+=gblk('gfiltro',gHead('Filtro Escalas')+DEPTS.filter(d=>!d.past&&!d.assoc).map(agRow).join(''));
+   g+=gblk('gpast',gHead('Agenda Pastoral')+DEPTS.filter(d=>d.past).map(agRow).join(''));
+   if(ac.length)g+=gblk('gassoc',gHead('Agenda Associação')+ac.map(agRow).join(''));
  }
  if(!g)g='<p class="sub">Nenhuma agenda neste módulo. Use o ⚙ Gerenciar agendas para marcar uma agenda como Agenda Pastoral ou Agenda Associação.</p>'
  $('agList').innerHTML=g;
