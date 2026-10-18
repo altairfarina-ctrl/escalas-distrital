@@ -86,6 +86,7 @@ create table if not exists events (
   dia           date not null,                     -- '2026-10-04'
   texto         text not null,
   distrital     boolean not null default false,
+  autor_nome    text,                              -- 4) quem lançou (sobrevive à exclusão do usuário)
   created_by    uuid references users(id) on delete set null,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
