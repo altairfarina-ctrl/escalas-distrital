@@ -949,7 +949,7 @@ footer .sw input{width:16px;height:16px}
     </div>
     <div class="falarow" id="evFala" style="display:none">
       <button class="mic" id="evMic" onclick="falaAlterna()" title="Ditar o texto da escala por voz">🎤 Falar</button>
-      <span class="falahint" id="evFalaHint">dite a data (ex.: <i>19/10</i>), a agenda (ex.: <i>agenda recepção</i> ou só o nome, ex.: <i>pregadores</i>) e o texto · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
+      <span class="falahint" id="evFalaHint">dite só o <b>texto</b> da escala (data e agenda você escolhe na mão) · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
     </div>
     <div class="evbtns">
       <button class="btn" onclick="salvarEv()">💾 Salvar</button>
@@ -3078,7 +3078,7 @@ function openEv(id,date,ro){
  const e=id?S.EV.find(x=>x.id===id):null;
  // "ver" mostra a agenda DA PRÓPRIA escala; "editar/nova" só as agendas que ele edita
  const opts=((ro&&e)?[D(e.dep)].filter(Boolean):deptList().filter(d=>canEdit(d.id))).slice().sort(azNomes);
- // nova escala nasce em BRANCO (data, agenda e texto) — a voz ou o preenchimento manual é que escolhem
+ // nova escala nasce em BRANCO (data, agenda e texto) — quem escolhe é o usuário (a voz só escreve o texto)
  $('evDep').innerHTML=(!ro&&!e?'<option value="">— escolher agenda —</option>':'')+
    opts.map(d=>`<option value="${d.id}" ${e&&e.dep===d.id?'selected':''}>${escOf(d.n)}</option>`).join('');
  $('evDep').disabled=!!ro;
@@ -3132,7 +3132,7 @@ function placeholderFor(dep){
  return p[dep]||'texto da escala';
 }
 /* ---------- fala: ditar o texto da escala (Web Speech API, pt-BR) ---------- */
-let FALA=null, FALA_OUVE=false, FALA_BASE='', FALA_PEND='';
+let FALA=null, FALA_OUVE=false, FALA_BASE='';
 function falaSuporta(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
 function falaComando(txt){                                   // devolve a ação do dito, ou null (é texto normal)
  const s=String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
@@ -3144,7 +3144,6 @@ function falaComando(txt){                                   // devolve a ação
 }
 const FALA_RE_SALVA=/\b(salvar|salve|registrar|registre|finalizar|finalize)\b/i;
 const FALA_RE_CONCLUI=/\b(concluir|conclui)\b/i;             // palavra EXCLUÍDA do vocabulário (pedido 18/10)
-const FALA_RE_PEND=/\bagenda(\s+(?:a|o|as|os|da|de|do|das|dos))?\s*$/i;
 function falaAcao(txt){                                      // "salvar" age em qualquer ponto do dito; "concluir" só sai do texto
  let s=String(txt||'');
  let acao=null;
@@ -3161,113 +3160,25 @@ function falaPontos(t){                                      // "vírgula" vira 
   .replace(/\s+ponto\.?$/i,'.')
   .trim();
 }
-const FALA_RE_DATA_NUM=/\b(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?\b/i;
-const FALA_RE_DATA_EXT=/\b(\d{1,2})\s+de\s+([a-zà-ú]{3,10})(?:\s+de\s+(\d{2,4}))?\b/i;
 function falaNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
-function falaClasse(v){                    // "recepção" vira r[eéê]c[cç][eéê]p...: casa com ou sem acento no dito
- const AC={a:'[aáàâã]',e:'[eéê]',i:'[ií]',o:'[oóôõ]',u:'[uúü]',c:'[cç]',n:'[nñ]'};
- return String(v).split(/\s+/).filter(Boolean)
-  .map(p=>p.split('').map(ch=>/[a-z]/.test(ch)?(AC[ch]||ch):ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')).join('\\s+');
-}
-function falaPadroes(nome){                 // regexes que casam "agenda <nome>" (ou o nome que já vem com "agenda")
- const nn=falaNorm(nome); if(!nn)return [];
- const alts=[]; [nn, nn.replace(/[^\w\s]/g,' ').replace(/\s+/g,' ').trim()].forEach(v=>{if(v&&alts.indexOf(v)<0)alts.push(v)});
- const pre='\\bagenda\\s+(?:(?:a|o|as|os|da|de|do|das|dos)\\s+)?';
- return alts.map(v=>new RegExp(/^agenda\b/.test(v)?'\\b'+falaClasse(v):pre+falaClasse(v)+'\\b','i'));
-}
-function falaData(txt,anoRef){                               // "19/10", "19/10/2026", "19 de outubro" → "AAAA-MM-DD" ou ''
- const s=String(txt||'');
- const ano=+anoRef||+(($('evDate').value||'').slice(0,4))||new Date().getFullYear();
- let m=s.match(FALA_RE_DATA_NUM);
- if(m){
-  const d=+m[1],a=+m[2]; let an=m[3]?+m[3]:ano; if(an<100)an+=2000;
-  if(d>=1&&d<=31&&a>=1&&a<=12){
-   const dt=new Date(an,a-1,d);
-   if(dt.getFullYear()===an&&dt.getMonth()===a-1&&dt.getDate()===d)return fmt(an,a-1,d);
-  }
-  return '';
- }
- m=s.match(FALA_RE_DATA_EXT);
- if(m){
-  const d=+m[1],a=MESES3.indexOf(falaNorm(m[2]).slice(0,3))+1; let an=m[3]?+m[3]:ano; if(an<100)an+=2000;
-  if(a>=1&&d>=1&&d<=31){
-   const dt=new Date(an,a-1,d);
-   if(dt.getFullYear()===an&&dt.getMonth()===a-1&&dt.getDate()===d)return fmt(an,a-1,d);
-  }
- }
- return '';
-}
-function falaAgenda(txt){                                    // "agenda <nome>" OU o nome dito sozinho → objeto do DEPT (ou null)
- const s=String(txt||''); if(!s)return null;
- const ns=falaNorm(s).replace(/[.!?,;:]+$/,'');              // dito sem pontuação final
- let melhor=null;
- deptList().forEach(d=>{                                    // só as agendas do módulo aberto (mesma lista do modal)
-  [d.n,d.full].filter(Boolean).forEach(nome=>{
-   const nn=falaNorm(nome);
-   if(ns===nn){                                             // o dito É o nome da agenda ("pregadores", "limpeza")
-    if(!melhor||!melhor._ex)melhor={id:d.id,n:d.n,_l:nn.length,re:new RegExp('\\b'+falaClasse(nome)+'\\b','i'),_ex:true};
-    return;
-   }
-   falaPadroes(nome).forEach(re=>{
-    if(re.test(s)&&(!melhor||(!melhor._ex&&falaNorm(nome).length>melhor._l)))melhor={id:d.id,n:d.n,_l:nn.length,re:re};
-   });
-  });
- });
- return melhor;
-}
-function falaAgendaInicio(txt){                              // com a data no dito, o nome logo no INÍCIO vira agenda
- const s=String(txt||'').trim(); if(!s)return null;
- let melhor=null;
- deptList().forEach(d=>{
-  [d.n,d.full].filter(Boolean).forEach(nome=>{
-   const re=new RegExp('^\\s*'+falaClasse(nome)+'\\s+','i');  // precisa sobrar texto depois ("pregadores Altair")
-   if(re.test(s)&&(!melhor||falaNorm(nome).length>melhor._l))melhor={id:d.id,n:d.n,_l:falaNorm(nome).length,re:re};
-  });
- });
- return melhor;
-}
-function falaCampos(txt){                                    // separa data e agenda do que é texto da escala
- const s=String(txt||'');
- let resto=s;
- const data=falaData(resto);
- if(data)resto=resto.replace(FALA_RE_DATA_NUM,' ').replace(FALA_RE_DATA_EXT,' ');
- let dep=falaAgenda(resto);
- if(!dep&&data)dep=falaAgendaInicio(resto);              // "24/10 pregadores Altair" → agenda Pregadores
- if(dep&&dep.re)resto=resto.replace(dep.re,' ');
- resto=resto.replace(/\s{2,}/g,' ').replace(/^[\s,\-–]+/,'').replace(/\s+([,.])/g,'$1').trim();
- return {data:data,dep:dep,texto:falaPontos(resto)};
-}
 function falaInicia(){
  if(!falaSuporta()){toast('Este navegador não reconhece voz — digite na mão');return}
  if(FALA_OUVE){falaPara();return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  FALA=new SR(); FALA.lang='pt-BR'; FALA.continuous=true; FALA.interimResults=true;
- FALA_BASE=$('evTxt').value.trim(); FALA_PEND='';
+ FALA_BASE=$('evTxt').value.trim();
  FALA.onresult=(ev)=>{
   let parcial='', posSalvar=false;
   for(let i=ev.resultIndex;i<ev.results.length;i++){
    const r=ev.results[i], txt=falaPontos(String(r[0]&&r[0].transcript||'').trim());
    if(r.isFinal){
-    // junta com o que ficou pendente: o navegador costuma entrar "agenda" e "diaconato" em fins separados
-    let t=(FALA_PEND?FALA_PEND+' ':'')+txt; FALA_PEND='';
-    if(FALA_RE_PEND.test(t)){FALA_PEND=t;continue}   // terminou em "agenda" (sem o nome): espera o próximo fim
-    const act=falaAcao(t);                           // "salvar" age em qualquer ponto; "concluir" só sai do texto
+    const act=falaAcao(txt);                      // "salvar" age em qualquer ponto; "concluir" só sai do texto
     const cmd=falaComando(act.txt);
     if(cmd==='cancelar'){falaPara();closeEv();return}
-    if(cmd==='apagar'){FALA_BASE='';FALA_PEND='';$('evTxt').value='';parcial='';continue}
+    if(cmd==='apagar'){FALA_BASE='';$('evTxt').value='';parcial='';continue}
     if(!act.txt&&act.acao!=='concluir')continue;
-    const campos=falaCampos(act.txt);        // a voz também entende data e agenda
-    if(campos.data){
-     $('evDate').value=campos.data;
-     toast('Data da escala: '+campos.data.split('-').reverse().join('/'));
-    }
-    if(campos.dep){
-     if(!canEdit(campos.dep.id))toast('🎤 Você não tem permissão para alterar a agenda '+campos.dep.n);
-     else{$('evDep').value=campos.dep.id;atualizaEvDep();toast('Agenda: '+campos.dep.n)}
-    }
-    if(campos.texto)FALA_BASE+=(FALA_BASE?' ':'')+campos.texto;
+    if(act.txt)FALA_BASE+=(FALA_BASE?' ':'')+act.txt;   // só o TEXTO vai para o campo (pedido 18/10)
     if(act.acao==='concluir')posSalvar=true;      // grava DEPOIS de escrever o campo (ver logo abaixo)
-
    } else parcial+=(parcial?' ':'')+txt;
   }
   $('evTxt').value=FALA_BASE+(parcial?((FALA_BASE?' ':'')+parcial):'');
