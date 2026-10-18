@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 33 suítes / 1030 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 33 suítes / 1035 asserções) **zeradas de falhas**.
 
 ---
 
@@ -245,6 +245,7 @@ Site distrital onde administradores e líderes de departamento publicam **escala
     - **Programação na nuvem** — commit `d887e0f`: `pgRows()` semeia **sem gravar**; o banco só recebe a linha no **1º edit** (`sbPgPush`); linha `[]` não ressuscita a semente.
     - **Importador de PDF da Lista de Oficiais** — commit `ad35b68`: botão **📄 Importar do PDF** (admin), `pdf.js` 3.11.174 via cdnjs carregado só na 1ª vez, parser `pdfLinhas()` puro (âncoras de coluna pelo cabeçalho, remenda de fragmentos, quebras de linha, dedup, sem Contatos, cargos traduzidos), validações (só PDF, máx. 2 MB, `canAdmin()`), `confirm` antes de substituir, grava `OFPSTORE` **e** o anexo `OFPDF` em base64. **Validado contra o pdf.js real + `oficiais2026.pdf`: 73 linhas / 19 departamentos idênticos ao `oficiais.json`.**
     - **Ordem alfabética nos 3 grupos do filtro lateral** — commit `46c4c5e`: Filtro Escalas, Agenda Pastoral e Agenda Associação (e os grupos dos módulos Pastoral/Associação) em `localeCompare` pt-BR, sem alterar a ordem do array `DEPTS`.
+    - **Ordem alfabética em TODAS as listas — 18/10 (pedido: "as demais igrejas estão com as escalas fora de ordem"):** no carregamento da nuvem as agendas vêm **por igreja na ordem do banco** (`DEPTSTORE[c]=(propias[c]||[]).concat(comp)`) — só o filtro estava ordenado. Agora os helpers globais `azNomes`/`azIgreja` ordenam também: as **escalas (pills) de cada dia** no calendário (antes na ordem de `DEPTS.findIndex`), o **select de Agenda do modal**, o **Gerenciar agendas** e as **igrejas do seletor ⚐** (igrejas novas entram no fim do array e aparecem ordenadas).
     - **Testes novos:** `test_pdfimp_body.js` (41), `test_az_body.js` (17) e +3 em `cloud_etapa3_body.js` (70 → 73). **Suíte total: 32 suítes / 914 asserções, todas verdes.** Todos os commits são **locais — nada empurrado** (perguntar antes de qualquer `git push`).
 12. **🎤 Ditado por voz na escala — ✅ CONCLUÍDO EM 18/10 (aprovado pelo usuário, commit `c6b7afa`):**
     - *Pedido do usuário (18/10):* preenchimento do "Texto da escala" por voz; formato proposto e aprovado com "aprovado".
@@ -262,7 +263,7 @@ Site distrital onde administradores e líderes de departamento publicam **escala
       - **Salvar por etapas (fala → Salvar → fala → Salvar):** `salvarEv()` aceita **texto em branco** (o toast lembra "texto ainda em branco" e a pill da célula mostra "(sem texto)"); sem agenda escolhida, grava na agenda editável padrão **avisando** "nenhuma agenda escolhida: foi para X".
       - **Permissão:** segue conferida em `salvarEv()` ("Sem permissão para editar esta agenda") além do aviso dado na hora do ditado.
     - **Fix do erro "Could not find the 'autor_nome' column … schema cache":** `salvarEv()` agora grava em duas passadas — tenta **com** `autor_nome`; se o banco não tem a coluna, grava **sem** ela (`sbErroAutor()` + flag `SB_AUTOR_AUSENTE`), a escala **não se perde** e o toast final lembra a rodar `supabase_autor_nome.sql`. O `sbCarregarTudo()` também liga a flag no fallback do `select`.
-    - **Suíte total: 33 suítes / 1030 asserções, todas verdes.**
+    - **Suíte total: 33 suítes / 1035 asserções, todas verdes.**
     - **Observação:** voz exige contexto seguro — `http://localhost`/`https` (não `file://`) — e permissão de microfone.
 
 ---
@@ -275,7 +276,7 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1030 asserções / 33 suítes
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1035 asserções / 33 suítes
 # (821 do protótipo + 8 de tema + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
@@ -321,7 +322,7 @@ node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_autor_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
 
-# Suíte de 1 só vez (33 suítes | 1030 asserções)
+# Suíte de 1 só vez (33 suítes | 1035 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)

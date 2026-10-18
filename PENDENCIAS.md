@@ -5,18 +5,7 @@
 
 ---
 
-## 1. Ordem alfabética "das demais igrejas" — esclarecer o lugar
-
-**Registrado em:** 18/10/2026 · **Status:** aguardando esclarecimento
-
-- O usuário avisou que "as escalas das demais igrejas ainda não estão na ordem
-  alfabética" com a imagem do **Filtro Escalas** (que já está ordenado — commit
-  `46c4c5e`).
-- **Dúvida:** qual outro lugar ele quer ordenado — as escalas (pills) dentro de cada
-  dia do calendário, a lista de igrejas do seletor ⛪ do topo, o select de Agenda do
-  modal, ou o filtro ao trocar de igreja? (A pergunta foi feita e ainda sem resposta.)
-
-## 2. Excluir escala e manter a digitação anterior — esclarecer o que some
+## 1. Excluir escala e manter a digitação anterior — esclarecer o que some
 
 **Registrado em:** 18/10/2026 · **Status:** aguardando esclarecimento
 
@@ -26,6 +15,8 @@
   da escala excluída que deveria vir pré-preenchido na próxima, ou outras escalas do
   mesmo dia que estavam sumindo junto (bug)? (A pergunta foi feita e ainda sem
   resposta.)
+- *Obs.: a outra dúvida do dia — ordem alfabética "das demais igrejas" — foi
+  resolvida em 18/10 (ver Concluídas).*
 
 Todos os itens combinados até 18/10/2026 foram implementados, testados
 (suíte completa zerada de falhas) e **commitados localmente** (nada foi
@@ -125,7 +116,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
   está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
 - Teste `test_fala_body.js` (75 asserções, `SpeechRecognition` falso) — suíte total
-  **33 suítes / 1030 asserções** zerada de falhas.
+  **33 suítes / 1035 asserções** zerada de falhas.
 
 ### Voz nos 3 campos da escala + aviso de permissão (e fix do salvamento sem `autor_nome`)
 
@@ -145,7 +136,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   coluna (flag `SB_AUTOR_AUSENTE`), sem perder a escala, e o toast final lembra a rodar
   `supabase_autor_nome.sql`. O `select` de carga já tinha o mesmo fallback.
 - Testes: `test_fala_body.js` (75) + `cloud_autor_body.js` (21, inclui o insert/update sem
-  a coluna) — suíte **33 suítes / 1030 asserções** zerada de falhas.
+  a coluna) — suíte **33 suítes / 1035 asserções** zerada de falhas.
 
 ### Voz v3: "salvar" em qualquer ponto, "concluir" excluída e agenda em fins separados
 
@@ -160,7 +151,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   resultados finais separados (por isso "agenda diaconato" não trocava); `FALA_RE_PEND`
   segura o dito que termina em "agenda" [artigo] e junta com o próximo final.
 - Dica da linha do microfone e o rótulo do botão agora falam **"salvar"**.
-- Teste `test_fala_body.js` (**106 asserções**) — suíte **33 suítes / 1030 asserções**
+- Teste `test_fala_body.js` (**106 asserções**) — suíte **33 suítes / 1035 asserções**
   zerada de falhas.
 
 ### Voz v4 + nova escala em branco (pedido do usuário após teste real)
@@ -185,4 +176,24 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - **Permissão no salvamento:** `salvarEv()` continua barrando agenda que o usuário
   não edita (além do aviso na hora da fala).
 - Teste `test_fala_body.js` (**106**) + `test_lider_body.js` (54 → 56) — suíte
-  **33 suítes / 1030 asserções** zerada de falhas.
+  **33 suítes / 1035 asserções** zerada de falhas.
+
+### Ordem alfabética em todas as listas — "as demais igrejas estão com as escalas fora de ordem"
+
+**Registrado em:** 18/10/2026 · **Concluído:** 18/10/2026
+
+- **Causa achada:** no carregamento da nuvem as agendas vêm **por igreja na ordem
+  do banco** (`DEPTSTORE[c]=(propias[c]||[]).concat(comp)`, `order('ordem')`) — só
+  o filtro lateral era que ordenava (commit `46c4c5e`), por isso cada igreja
+  mostrava as escalas em uma ordem diferente.
+- **Solução (ordem visual, sem mexer nos arrays de dados):** helpers globais
+  `azNomes` (agendas) e `azIgreja` (igrejas), usados em **todas** as listas:
+  - **escalas (pills) de cada dia** no calendário — antes ordenadas pela posição
+    de `DEPTS.findIndex`; agora pelo nome da agenda + texto;
+  - **select de Agenda do modal** de escala;
+  - **Gerenciar agendas**;
+  - **igrejas do seletor ⛪** (`renderChurches`) e do cadastro de usuários
+    (`fillIgrejas`) — igreja nova entra no fim do array e aparece ordenada.
+- Teste `test_az_body.js` (17 → **22 asserções**) embaralhando `DEPTS` de propósito
+  (emula o Supabase fora de ordem) e conferindo as 4 listas — suíte
+  **33 suítes / 1035 asserções** zerada de falhas.

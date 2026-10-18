@@ -1129,6 +1129,10 @@ function loadChurch(c){
  S.on=novo;
 }
 const D=id=>DEPTS.find(d=>d.id===id);
+/* ordem alfabética VISUAL usada em todas as listas (filtro, pills do dia, select do modal,
+   gerenciar agendas, igrejas) — sem mexer na ordem dos arrays de dados (18/10) */
+const azNomes=(a,b)=>String(a&&a.n||'').localeCompare(String(b&&b.n||''),'pt-BR',{sensitivity:'base'});
+const azIgreja=(a,b)=>String(a||'').localeCompare(String(b||''),'pt-BR',{sensitivity:'base'});
 
 const ROLES={
  visitante :{badge:'👁 Membro',        perm:'Somente visualização – filtra e imprime; vê apenas a própria igreja', perms:[],         allChurchs:false, lockChurch:true},
@@ -1291,10 +1295,11 @@ function seed(y,m){
 
 /* ---------- igreja ---------- */
 function renderChurches(){
- $('chgrid').innerHTML=CHURCHES.map((c,i)=>
+ const igAz=CHURCHES.slice().sort(azIgreja);      // igrejas do seletor ⛪ em ordem alfabética
+ $('chgrid').innerHTML=igAz.map((c,i)=>
   `<div class="chcard" onclick="pickChurch('${escOf(c.replace(/'/g,"\\'"))}')">
      <div class="ic">⛪</div><div class="nm">${escOf(c)}</div><div class="sub">${escOf(CHCITY[c]||'')}</div></div>`).join('');
- $('chSel').innerHTML=CHURCHES.map(c=>`<option>${escOf(c)}</option>`).join('');
+ $('chSel').innerHTML=igAz.map(c=>`<option>${escOf(c)}</option>`).join('');
  if(S.church&&CHURCHES.includes(S.church))$('chSel').value=S.church;
  $('btnAddCh').style.display=isDistAdmin()?'':'none';
 }
@@ -1505,7 +1510,7 @@ function fillIgrejas(){
  const ig=($('usIgreja'));
  const soMinha=(S.role==='admin_local');
  ig.disabled=soMinha;                       // 1) select travado: Admin Local só cadastra na igreja dele
- const listIg=soMinha?[ROLES.admin_local.myChurch]:CHURCHES;
+ const listIg=soMinha?[ROLES.admin_local.myChurch]:CHURCHES.slice().sort(azIgreja);
  ig.innerHTML=(soMinha?'':'<option value="*">Todas as igrejas (distrital)</option>')+
    listIg.map(c=>`<option>${escOf(c)}</option>`).join('');
 }
@@ -2608,7 +2613,7 @@ function renderSide(){
  $('mini').innerHTML=h;
   // agendas (grupos com "selecionar todos") – cada grupo em ordem alfabética
  let g='';
- const az=(a,b)=>String(a.n||'').localeCompare(String(b.n||''),'pt-BR',{sensitivity:'base'});
+ const az=azNomes;                  // ordem alfabética (helper global, mesma das outras listas)
  const gblk=(cls,conteudo)=>`<div class="gblk ${cls}">${conteudo}</div>`;   // 3) grupo embrulhado (só vira caixa no celular)
  if(S.mod==='pastoral'){
    g+=gblk('gpast sog',gHead('Pastor Distrital')+DEPTS.filter(d=>d.past).sort(az).map(agRow).join(''));
@@ -2667,7 +2672,7 @@ function openDeps(){
 }
 function renderDeps(){
  const dist=S.role==='admin_dist';
- $('depRows').innerHTML=DEPTS.map(d=>{
+ $('depRows').innerHTML=DEPTS.slice().sort(azNomes).map(d=>{
   const trv=!dist&&isSharedDep(d.id);   // agenda do distrito: só o Admin Distrital altera
   const dis=trv?'disabled':'';   // agenda do distrito: só o Admin Distrital altera
   return `
@@ -2863,7 +2868,7 @@ function renderCal(){
    const wd=dt.getDay();
    const sm=(wd===1||wd===2||wd===4||wd===5)?' small':'';
    const cls=wd===6?' sat':wd===0?' sun':wd===3?' qua':'';   // com espaço -> "cell sun", nunca "cellsun"
-   const list=(off&&!S.showOff)?[]:(byDate[key]||[]).slice().sort((a,b)=>DEPTS.findIndex(d=>d.id===a.dep)-DEPTS.findIndex(d=>d.id===b.dep));
+   const list=(off&&!S.showOff)?[]:(byDate[key]||[]).slice().sort((a,b)=>azNomes(D(a.dep),D(b.dep))||String(a.t||'').localeCompare(String(b.t||''),'pt-BR',{sensitivity:'base'}));
    const multi=S.on.size>1;
    let pills=list.map(e=>{
      const d=D(e.dep);
@@ -2909,7 +2914,7 @@ function verEv(id){
 function openEv(id,date,ro){
  const e=id?S.EV.find(x=>x.id===id):null;
  // "ver" mostra a agenda DA PRÓPRIA escala; "editar/nova" só as agendas que ele edita
- const opts=(ro&&e)?[D(e.dep)].filter(Boolean):deptList().filter(d=>canEdit(d.id));
+ const opts=((ro&&e)?[D(e.dep)].filter(Boolean):deptList().filter(d=>canEdit(d.id))).slice().sort(azNomes);
  // nova escala nasce em BRANCO (data, agenda e texto) — a voz ou o preenchimento manual é que escolhem
  $('evDep').innerHTML=(!ro&&!e?'<option value="">— escolher agenda —</option>':'')+
    opts.map(d=>`<option value="${d.id}" ${e&&e.dep===d.id?'selected':''}>${escOf(d.n)}</option>`).join('');
