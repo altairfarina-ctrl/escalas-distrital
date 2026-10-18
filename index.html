@@ -494,8 +494,12 @@ footer .sw input{width:16px;height:16px}
   }
 
   /* ===== agenda com rolagem própria: o cabeçalho (mês + semana) fica congelado ===== */
-  .zoomctl{display:none}                          /* zoom é recurso do desktop */
-  main{zoom:1!important}                          /* tamanhos do celular já são os "de verdade" */
+  .zoomctl{display:inline-flex}                    /* no celular o zoom mexe na coluna do dia */
+  .zoomctl .zval{min-width:38px}
+  main{zoom:1!important}                           /* tamanhos do celular já são os "de verdade" */
+  /* zoom do celular = largura da coluna do dia (rola para os lados; funciona até no iPhone) */
+  .wdays,.grid{min-width:calc(var(--diaW,108px)*7)}
+  body.hidesmall .wdays,body.hidesmall .grid{min-width:calc(var(--diaW,108px)*3)}
   #sbQuem{display:inline-flex}                    /* no celular o badge fica no menu do 👤 */
   #viewCal{display:flex;flex-direction:column;
            height:calc(100vh - var(--topoH,110px) - 14px);
@@ -1211,9 +1215,15 @@ function initTheme(){
 
 /* ===== zoom da tela (barra superior: − % ＋) – mexe só no conteúdo da direita ===== */
 const ZOOMS=[0.7,0.8,0.9,1,1.1,1.25,1.5,1.75,2];       // passos disponíveis
+const DIAW_BASE=108;                                     // coluna do dia no celular (px, = 760/7 do desktop)
+function ehCelular(){                                    // 2) celular: o zoom vira largura da coluna
+ return (window.matchMedia&&window.matchMedia('(max-width:980px)').matches)
+     || ((window.innerWidth||0)>0&&window.innerWidth<=980);
+}
 function aplicaZoom(){
  const v=window.__zoom||1;
  document.documentElement.style.setProperty('--zoom',v);
+ if(ehCelular())document.documentElement.style.setProperty('--diaW',(Math.round(DIAW_BASE*v*10)/10)+'px');
  const l=$('zoomVal'); if(l)l.textContent=Math.round(v*100)+'%';
  const d=$('zoomDown'),u=$('zoomUp');
  if(d)d.disabled=(ZOOMS.indexOf(v)<=0);
@@ -1782,7 +1792,7 @@ function medeTopo(){
 }
 if(window.addEventListener){
  medeTopo();
- window.addEventListener('resize',medeTopo);
+ window.addEventListener('resize',function(){medeTopo();if(window.__zoom)aplicaZoom()});  // 2) girou o celular: --diaW acompanha
 }
 // celular: o cabeçalho some ao rolar para baixo e volta ao subir (só se a página rolar de verdade)
 (function(){
