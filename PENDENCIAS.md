@@ -194,6 +194,10 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   - **Gerenciar agendas**;
   - **igrejas do seletor ⛪** (`renderChurches`) e do cadastro de usuários
     (`fillIgrejas`) — igreja nova entra no fim do array e aparece ordenada.
+- **Filtro lido de cima a baixo (pedido na sequência, mesma data):** as 2 colunas do
+  filtro passaram a **encher de cima a baixo** (CSS `columns:2`, `break-inside:avoid`
+  nos itens e `break-after:avoid-column` nos títulos) — a lista alfabética continua
+  da coluna esquerda para a direita, sem "pular" de coluna a cada linha.
 - Teste `test_az_body.js` (17 → **22 asserções**) embaralhando `DEPTS` de propósito
-  (emula o Supabase fora de ordem) e conferindo as 4 listas — suíte
-  **33 suítes / 1035 asserções** zerada de falhas.
+  (emula o Supabase fora de ordem) e conferindo as 4 listas, e `test_gblk_body.js`
+  com o CSS das 2 colunas — suíte **33 suítes / 1035 asserções** zerada de falhas.
