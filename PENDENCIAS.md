@@ -92,3 +92,17 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - Filtro Escalas, Agenda Pastoral e Agenda Associação — e os grupos dos módulos
   Pastoral/Associação — ordenados por nome (`localeCompare` pt-BR, `sensitivity:'base'`),
   sem alterar a ordem do array `DEPTS` (só visual).
+
+### Ditado por voz na escala (aprovado pelo usuário em 18/10)
+
+**Concluído:** 18/10/2026 · **Commit:** `c6b7afa`
+
+- Botão **🎤 Falar** no modal da escala, só em edição e em navegador com Web Speech API
+  (Chrome/Edge/Safari; some no Firefox). Texto parcial visível em tempo real.
+- Comandos falados: **"concluir"/"salvar"/"registrar"** salvam e fecham; **"cancelar"**
+  fecha sem salvar; **"apagar"** limpa o texto e segue ouvindo. Pontuação por voz:
+  "vírgula" → `,`, "ponto" no fim → `.`.
+- Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
+  está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
+- Teste `test_fala_body.js` (45 asserções, `SpeechRecognition` falso) — suíte total
+  **33 suítes / 959 asserções** zerada de falhas.

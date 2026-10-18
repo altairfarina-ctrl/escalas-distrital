@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 32 suítes / 914 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 33 suítes / 959 asserções) **zeradas de falhas**.
 
 ---
 
@@ -246,6 +246,11 @@ Site distrital onde administradores e líderes de departamento publicam **escala
     - **Importador de PDF da Lista de Oficiais** — commit `ad35b68`: botão **📄 Importar do PDF** (admin), `pdf.js` 3.11.174 via cdnjs carregado só na 1ª vez, parser `pdfLinhas()` puro (âncoras de coluna pelo cabeçalho, remenda de fragmentos, quebras de linha, dedup, sem Contatos, cargos traduzidos), validações (só PDF, máx. 2 MB, `canAdmin()`), `confirm` antes de substituir, grava `OFPSTORE` **e** o anexo `OFPDF` em base64. **Validado contra o pdf.js real + `oficiais2026.pdf`: 73 linhas / 19 departamentos idênticos ao `oficiais.json`.**
     - **Ordem alfabética nos 3 grupos do filtro lateral** — commit `46c4c5e`: Filtro Escalas, Agenda Pastoral e Agenda Associação (e os grupos dos módulos Pastoral/Associação) em `localeCompare` pt-BR, sem alterar a ordem do array `DEPTS`.
     - **Testes novos:** `test_pdfimp_body.js` (41), `test_az_body.js` (17) e +3 em `cloud_etapa3_body.js` (70 → 73). **Suíte total: 32 suítes / 914 asserções, todas verdes.** Todos os commits são **locais — nada empurrado** (perguntar antes de qualquer `git push`).
+12. **🎤 Ditado por voz na escala — ✅ CONCLUÍDO EM 18/10 (aprovado pelo usuário, commit `c6b7afa`):**
+    - *Pedido do usuário (18/10):* preenchimento do "Texto da escala" por voz; formato proposto e aprovado com "aprovado".
+    - **Implementação:** botão **🎤 Falar** no modal da escala (`#evOvl`, linha `.falarow`), que só aparece em **edição** e em navegador com **Web Speech API** (Chrome/Edge/Safari; some no Firefox). `falaInicia()` cria `SpeechRecognition` com `lang='pt-BR'`, `continuous` e `interimResults`; o texto parcial aparece no campo em tempo real e o final é consolidado com espaço. **Comandos falados** (`falaComando()`, sem acento/caixa e ignora pontuação final): **"concluir"/"salvar"/"registrar"** → `salvarEv()` e fecha; **"cancelar"** → fecha sem salvar; **"apagar"** → limpa o texto e segue ouvindo. **Pontuação** (`falaPontos()`): "vírgula" → `,`, "ponto" no fim → `.`. `onend` reinicia a escuta sozinho (navegador pode derrubar); `onerror` de microfone bloqueado para e avisa; `falaPara()` zera a variável **antes** de `stop()` para não reiniciar em loop. `openEv()` sempre abre sem ouvir e esconde o botão em modo somente-leitura; `closeEv()` (inclusive ✕/ESC) para a escuta. 💾 Salvar manual permanece.
+    - **Testes:** `test_fala_body.js` (**45 asserções**) com `SpeechRecognition` falso — parser de comandos, pontuação, visibilidade do botão, parcial/final, apagar, concluir salva de verdade, cancelar não salva, restart automático, microfone bloqueado, ✕ e modo leitura. **Suíte total: 33 suítes / 959 asserções, todas verdes.**
+    - **Observação:** voz exige contexto seguro — `http://localhost`/`https` (não `file://`) — e permissão de microfone.
 
 ---
 
@@ -257,8 +262,8 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 914 asserções / 32 suítes
-# (746 + 8 de tema do protótipo + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 13 autor + 17 pgseed)
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 959 asserções / 33 suítes
+# (791 do protótipo + 8 de tema + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 13 autor + 17 pgseed)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
 node "$env:TEMP\opencode\test_church.js" test_membro_body.js   # nível membro (19)
@@ -284,6 +289,7 @@ node "$env:TEMP\opencode\test_church.js" test_autor_body.js  # autor da escala (
 node "$env:TEMP\opencode\test_church.js" test_lastdep_body.js # destaque azul da última agenda clicada (22)
 node "$env:TEMP\opencode\test_church.js" test_pdfimp_body.js # importador de PDF da Lista de Oficiais (41)
 node "$env:TEMP\opencode\test_church.js" test_az_body.js     # ordem alfabética dos 3 grupos do filtro (17)
+node "$env:TEMP\opencode\test_church.js" test_fala_body.js   # ditado por voz na escala (45)
 node "$env:TEMP\opencode\test_church.js" test_theme.js                        # tema (8)
 
 # Etapa 3 — gravação (Supabase falso em memória) — 73 asserções
@@ -302,7 +308,7 @@ node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_autor_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
 
-# Suíte de 1 só vez (32 suítes | 914 asserções)
+# Suíte de 1 só vez (33 suítes | 959 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)
