@@ -105,7 +105,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
   está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
 - Teste `test_fala_body.js` (75 asserções, `SpeechRecognition` falso) — suíte total
-  **33 suítes / 997 asserções** zerada de falhas.
+  **33 suítes / 1016 asserções** zerada de falhas.
 
 ### Voz nos 3 campos da escala + aviso de permissão (e fix do salvamento sem `autor_nome`)
 
@@ -125,4 +125,20 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   coluna (flag `SB_AUTOR_AUSENTE`), sem perder a escala, e o toast final lembra a rodar
   `supabase_autor_nome.sql`. O `select` de carga já tinha o mesmo fallback.
 - Testes: `test_fala_body.js` (75) + `cloud_autor_body.js` (21, inclui o insert/update sem
-  a coluna) — suíte **33 suítes / 997 asserções** zerada de falhas.
+  a coluna) — suíte **33 suítes / 1016 asserções** zerada de falhas.
+
+### Voz v3: "salvar" em qualquer ponto, "concluir" excluída e agenda em fins separados
+
+**Concluído:** 18/10/2026 · *(pedido em conversa)*
+
+- **"concluir" sai do vocabulário** (pedido do usuário): some do texto e não dispara
+  mais nada; o comando de gravar é **"salvar"/"salve"/"registrar"/"finalizar"**.
+- **Comando em qualquer ponto do dito:** `falaAcao()` reconhece "salvar" mesmo junto
+  com a data ("25/10 salvar" → aplica a Data e grava no mesmo golpe) e remove a
+  palavra do texto — "salvar"/"concluir" não poluem mais o campo da escala.
+- **Agenda em fins separados:** o navegador entra "agenda" e "diaconato Reunião…" em
+  resultados finais separados (por isso "agenda diaconato" não trocava); `FALA_RE_PEND`
+  segura o dito que termina em "agenda" [artigo] e junta com o próximo final.
+- Dica da linha do microfone e o rótulo do botão agora falam **"salvar"**.
+- Teste `test_fala_body.js` (**94 asserções**) — suíte **33 suítes / 1016 asserções**
+  zerada de falhas.
