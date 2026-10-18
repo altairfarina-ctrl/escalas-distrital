@@ -314,6 +314,14 @@ body.hidesmall .wdays,body.hidesmall .grid{grid-template-columns:1.22fr 1.22fr 1
  background:var(--field);color:var(--ink);font:400 16px var(--f-body)}
 .modal .f input:focus,.modal .f select:focus{outline:2px solid var(--blue)}
 .evbtns{display:flex;gap:10px;margin-top:18px}
+/* fala: ditado do texto da escala */
+.falarow{display:flex;align-items:center;gap:11px;margin-top:10px;flex-wrap:wrap}
+.falarow .mic{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:6px 15px;border-radius:999px;cursor:pointer;
+ border:2px solid var(--orange);background:rgba(255,138,26,.1);color:var(--ink);font:700 13px var(--f-display)}
+.falarow .mic:hover{background:rgba(255,138,26,.2)}
+.falarow .mic.ouvindo{border-color:var(--red);background:rgba(255,92,92,.14);animation:falaPulsa 1.2s infinite}
+@keyframes falaPulsa{0%,100%{box-shadow:0 0 0 0 rgba(255,92,92,.5)}50%{box-shadow:0 0 0 7px rgba(255,92,92,0)}}
+.falahint{font:600 12px/1.5 var(--f-body);color:var(--dim)}
 .close{float:right;cursor:pointer;border:2px solid var(--chip-b);background:transparent;color:var(--ink);
  border-radius:999px;width:40px;height:40px;font-size:17px}
 .close:hover{border-color:var(--ink)}
@@ -922,6 +930,10 @@ footer .sw input{width:16px;height:16px}
     <div class="evhint" id="evHint" style="display:none"></div>
     <div class="f"><label>Texto da escala</label>
       <input id="evTxt" placeholder="ex.: Louvor – Celebração 1" onkeydown="if(event.key==='Enter'){event.preventDefault();salvarEv()}">
+    </div>
+    <div class="falarow" id="evFala" style="display:none">
+      <button class="mic" id="evMic" onclick="falaAlterna()" title="Ditar o texto da escala por voz">🎤 Falar</button>
+      <span class="falahint" id="evFalaHint">dite o texto e diga <b>concluir</b> para salvar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
     </div>
     <div class="evbtns">
       <button class="btn" onclick="salvarEv()">💾 Salvar</button>
@@ -2905,6 +2917,8 @@ function openEv(id,date,ro){
  $('evDate').disabled=!!ro;
  $('evDate').style.opacity=ro?.5:1;
  $('evDel').style.display=(e&&!ro)?'':'none';
+ falaPara();                                                 // fala: nunca abrir o modal já ouvindo
+ $('evFala').style.display=(!ro&&falaSuporta())?'':'none';   // só em edição e em navegador com Web Speech API
  $('evOvl').classList.add('on');
  $('evOvl').dataset.id=id||'';
  $('evOvl').dataset.date=date;
@@ -2942,7 +2956,61 @@ function placeholderFor(dep){
           past1:'Visita – Pr. Erivando – Fam. Silva'};
  return p[dep]||'texto da escala';
 }
-function closeEv(){$('evOvl').classList.remove('on')}
+/* ---------- fala: ditar o texto da escala (Web Speech API, pt-BR) ---------- */
+let FALA=null, FALA_OUVE=false, FALA_BASE='';
+function falaSuporta(){return !!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function falaComando(txt){                                   // devolve a ação do dito, ou null (é texto normal)
+ const s=String(txt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
+  .replace(/[.!?,;:]+$/,'');                                // "concluir." conta como "concluir"
+ if(/^(concluir|conclui|salvar|salve|registrar|registre|finalizar|finalize)$/.test(s))return 'concluir';
+ if(/^(cancelar|cancela|descartar|desiste|voltar)$/.test(s))return 'cancelar';
+ if(/^(apagar|apague|limpar|limpe|recomecar|recomeça|esvaziar)$/.test(s))return 'apagar';
+ return null;
+}
+function falaPontos(t){                                      // "vírgula" vira vírgula; "ponto" no fim vira ponto final
+ return String(t||'').replace(/\b(vírgula|virgula)\b/gi,',')
+  .replace(/\s+,/g,',')                                      // "Reunião vírgula 19h" → "Reunião, 19h"
+  .replace(/\s{2,}/g,' ')
+  .replace(/\s+ponto\.?$/i,'.')
+  .trim();
+}
+function falaInicia(){
+ if(!falaSuporta()){toast('Este navegador não reconhece voz — digite na mão');return}
+ if(FALA_OUVE){falaPara();return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ FALA=new SR(); FALA.lang='pt-BR'; FALA.continuous=true; FALA.interimResults=true;
+ FALA_BASE=$('evTxt').value.trim();
+ FALA.onresult=(ev)=>{
+  let parcial='';
+  for(let i=ev.resultIndex;i<ev.results.length;i++){
+   const r=ev.results[i], txt=falaPontos(String(r[0]&&r[0].transcript||'').trim());
+   if(r.isFinal){
+    const cmd=falaComando(txt);
+    if(cmd==='concluir'){falaPara();salvarEv();return}
+    if(cmd==='cancelar'){falaPara();closeEv();return}
+    if(cmd==='apagar'){FALA_BASE='';$('evTxt').value='';parcial='';continue}
+    if(!txt)continue;
+    FALA_BASE+=(FALA_BASE?' ':'')+txt;
+   } else parcial+=(parcial?' ':'')+txt;
+  }
+  $('evTxt').value=FALA_BASE+(parcial?((FALA_BASE?' ':'')+parcial):'');
+ };
+ FALA.onerror=(e)=>{                                        // microfone bloqueado: para e avisa
+  if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')){falaPara();toast('Microfone bloqueado — permita o acesso no navegador')}
+ };
+ FALA.onend=()=>{ if(FALA_OUVE){try{FALA.start()}catch(_){}} };   // continua ouvindo até "concluir"/"cancelar" ou o botão
+ FALA_OUVE=true;
+ try{FALA.start()}catch(_){FALA_OUVE=false;return}
+ $('evMic').classList.add('ouvindo'); $('evMic').textContent='⏸ Ouvindo… — dite "concluir" para salvar';
+}
+function falaPara(){
+ FALA_OUVE=false;
+ const r=FALA; FALA=null;                                   // zera ANTES de stop(): o onend não reinicia
+ if(r){try{r.stop()}catch(_){}}
+ const b=$('evMic'); if(b){b.classList.remove('ouvindo');b.textContent='🎤 Falar'}
+}
+function falaAlterna(){ if(FALA_OUVE)falaPara(); else falaInicia() }
+function closeEv(){falaPara();$('evOvl').classList.remove('on')}
 async function salvarEv(){
  const txt=$('evTxt').value.trim();
  if(!txt){toast('Digite o texto da escala');return}
