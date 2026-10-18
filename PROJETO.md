@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 34 suítes / 1075 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 34 suítes / 1077 asserções) **zeradas de falhas**.
 
 ---
 
@@ -252,36 +252,36 @@ Site distrital onde administradores e líderes de departamento publicam **escala
 12. **🎤 Ditado por voz na escala — ✅ CONCLUÍDO EM 18/10 (aprovado pelo usuário, commit `c6b7afa`):**
     - *Pedido do usuário (18/10):* preenchimento do "Texto da escala" por voz; formato proposto e aprovado com "aprovado".
     - **Implementação:** botão **🎤 Falar** no modal da escala (`#evOvl`, linha `.falarow`), que só aparece em **edição** e em navegador com **Web Speech API** (Chrome/Edge/Safari; some no Firefox). `falaInicia()` cria `SpeechRecognition` com `lang='pt-BR'`, `continuous` e `interimResults`; o texto parcial aparece no campo em tempo real e o final é consolidado com espaço. **A fala preenche SÓ o campo Texto (“revert” de 18/10): Data e Agenda não são tocadas pela voz**. **Comandos falados** (`falaComando()`/`falaAcao()`, sem acento/caixa e ignora pontuação final): **"salvar"/"salve"/"registrar"/"finalizar"** → `salvarEv()` e fecha, **reconhecidos em qualquer ponto do dito** (a palavra sai do texto — "25/10 salvar" grava com o texto "25/10" **sem mexer na data**); **"concluir" foi EXCLUÍDA** do vocabulário (some do texto e não age — pedido em 18/10); **"cancelar"** → fecha sem salvar; **"apagar"** → limpa o texto e segue ouvindo. **Pontuação** (`falaPontos()`): "vírgula" → `,`, "ponto" no fim → `.`. `onend` reinicia a escuta sozinho (navegador pode derrubar); `onerror` de microfone bloqueado para e avisa; `falaPara()` zera a variável **antes** de `stop()` para não reiniciar em loop. `openEv()` sempre abre sem ouvir e esconde o botão em modo somente-leitura; `closeEv()` (inclusive ✕/ESC) para a escuta. 💾 Salvar manual permanece.
-    - **Testes:** `test_fala_body.js` (**81 asserções**) com `SpeechRecognition` falso — parser de comandos, pontuação, visibilidade do botão, parcial/final, apagar, salvar salva de verdade, cancelar não salva, restart automático, microfone bloqueado, ✕ e modo leitura — mais os casos da v3/v4 ("concluir" excluída, nova escala em branco, ditado de ponta a ponta) e as **travas do revert**: a voz não preenche a Data, não escolhe a Agenda e o ditado inteiro vira texto.
+    - **Testes:** `test_fala_body.js` (**84 asserções**) com `SpeechRecognition` falso — parser de comandos, pontuação, visibilidade do botão, parcial/final, apagar, salvar salva de verdade, cancelar não salva, restart automático, microfone bloqueado, ✕ e modo leitura — mais os casos da v3/v4 ("concluir" excluída, nova escala já preenchida, ditado de ponta a ponta) e as **travas do revert**: a voz não mexe na Data nem na Agenda e o ditado inteiro vira texto.
     - **Voz v2/v3/v4 — Data e Agenda por voz: ❌ REVERTIDO EM 18/10** (*pedido do usuário:* "funcionou só a data e pulou o texto — prefiro reverter: só o texto, para não precisar digitar; a data e a escolha da agenda ficam **manuais** como antes"): a 🎤 fala volta a preencher **apenas o Texto** e não mexe em `#evDate` nem `#evDep`. Saíram do código `falaCampos()`, `falaData()`, `falaAgenda()`, `falaAgendaInicio()`, `falaPadroes()`, `falaClasse()`, as regex `FALA_RE_DATA_NUM`/`FALA_RE_DATA_EXT`, o `FALA_RE_PEND` (fim em "agenda" esperando o próximo resultado) e os avisos "Data da escala: …"/"Agenda: X" — `falaNorm()` continua, é usada nas travas de nome único do Gerenciar agendas. Ditado "19/10 agenda recepção é Altair Farina" agora vira **texto inteiro** no campo.
-    - **Voz v4 + nova escala em branco (18/10, pedido do usuário após teste real):**
-      - **Nova escala nasce EM BRANCO** (`openEv`): data, agenda (primeira opção "— escolher agenda —") e texto vazios; o título fica só "Nova escala" e a faixa "a escala vai para…" só aparece quando uma agenda é escolhida (select — a voz não escolhe mais).
+    - **Voz v4 (18/10, pedido do usuário após teste real) — parte revertida, parte mantida:**
+      - **Nova escala já sobe PREENCHIDA** (`openEv`, 2º pedido do dia 18/10 — *"precisa subir preenchido a data e escala"*; substitui a "nova escala em branco" da v4): **data** = a do dia clicado, **agenda** = a do filtro lateral escolhida por `depPadrao()` e **só o texto nasce em branco** (para digitar ou ditar — a 🎤 continua mexendo só nele). Saiu do select a opção "— escolher agenda —"; o título já sai "Nova escala · <agenda>" e a faixa "a escala vai para…" aparece na hora. `depPadrao()` agora prefere agenda **que ele edita** e **que não é do distrito** (antes, no Admin Distrital, o padrão podia cair na ANP/Pastoral e a escala ia para a lista compartilhada em vez do calendário).
       - ~~**Nome da agenda dito sem a palavra "agenda"**~~ — **REVERTIDO em 18/10** junto com a separação de Data/Agenda: "24/10 pregadores Altair" vira texto completo no campo e a escala fica com a data e a agenda escolhidas na mão.
       - **Fix do texto perdido:** quando "salvar" chega **no mesmo resultado final** do texto, o campo é escrito **antes** de chamar `salvarEv()` (flag `posSalvar`) — antes, o texto se perdia e o salvamento falhava.
       - **Salvar por etapas (fala → Salvar → fala → Salvar):** `salvarEv()` aceita **texto em branco** (o toast lembra "texto ainda em branco" e a pill da célula mostra "(sem texto)"); sem agenda escolhida, grava na agenda editável padrão **avisando** "nenhuma agenda escolhida: foi para X".
       - **Permissão:** segue conferida em `salvarEv()` ("Sem permissão para editar esta agenda"); o aviso de voz na hora do ditado saiu junto com o revert (a voz não troca mais a agenda).
     - **Fix do erro "Could not find the 'autor_nome' column … schema cache":** `salvarEv()` agora grava em duas passadas — tenta **com** `autor_nome`; se o banco não tem a coluna, grava **sem** ela (`sbErroAutor()` + flag `SB_AUTOR_AUSENTE`), a escala **não se perde** e o toast final lembra a rodar `supabase_autor_nome.sql`. O `sbCarregarTudo()` também liga a flag no fallback do `select`.
-    - **Suíte total: 34 suítes / 1075 asserções, todas verdes.**
+    - **Suíte total: 34 suítes / 1077 asserções, todas verdes.**
     - **Observação:** voz exige contexto seguro — `http://localhost`/`https` (não `file://`) — e permissão de microfone.
 
 13. **Travas no Gerenciar agendas — CONCLUÍDO EM 18/10:**
     - *Pedido do usuário (imagem com duas agendas "ASA"):* impedir nome idêntico e tornar a **sigla obrigatória**, com mensagem quando faltar.
     - **Nome único:** `depName()` compara o novo nome com as outras agendas da igreja **sem acento e sem maiúscula** (via `falaNorm()`) e bloqueia com toast "Já existe a agenda …"; agenda do distrito é comparada em **todas** as igrejas.
     - **Sigla obrigatória:** `depSigla()` não aceita vazio; linhas sem sigla aparecem com **borda vermelha** e placeholder "SIGLA OBRIGATÓRIA"; o **Concluir** (`fechaDeps()`) só fecha se **todas** as agendas tiverem sigla — senão lista o que falta; a criação lembra de nome e sigla.
-    - **Testes:** novo `test_depvalid_body.js` (**50 asserções**) — suíte **34 suítes / 1075 asserções**.
+    - **Testes:** novo `test_depvalid_body.js` (**50 asserções**) — suíte **34 suítes / 1077 asserções**.
 
 14. **Excluir agenda: 3 destinos para as escalas — CONCLUÍDO EM 18/10:**
     - *Pedidos do usuário:* "ao excluir a agenda ASA, não pode remover as escalas lançadas" e "dá as 3 opções: excluir as escalas, mover para outra agenda ou para inativo".
     - **Com escalas:** `depDel()` abre o modal `depDelOvl` com as **3 opções** — **🗄 Guardar na Inativa (padrão)**, **↔ Mover para outra agenda** (seletor, que só liga nessa opção, via `depDelModo()`) e **🗑 Excluir as escalas também** (linha com borda vermelha + `confirm()`); `depDelConfirma()` executa a escolha e **só então** exclui a agenda (`depExclui()`), com aviso do que aconteceu.
     - **Inativa (agenda fictícia):** `depInativa()` localiza/cria a agenda "Inativa" com **`ativa:false`** no banco (offline: id fixo `inativa`) — a leitura já filtra `.eq('ativa',true)`, então ela **nunca aparece em nenhuma lista** (lateral, Gerenciar agendas, select do modal, impressão) e as escalas guardadas ficam **preservadas no banco e invisíveis na tela** (`S.on`/`D(dep)` não as alcançam).
     - **Mover:** reendereça as escalas no **banco** (`department_id`/`distrital`) e em **todos** os cadernos (`listasEv()`/`evsDaAgenda()`) — nunca apaga. **Excluir:** a única opção que perde dados, sempre com confirmação. **Sem escalas:** a agenda sai direto com o confirm simples.
-    - **Testes:** `test_depvalid_body.js` seções 6–9 (**38 asserções**), `test_assoc_body.js` adaptado (**64 asserções**) e `cloud_etapa3_body.js` (+6: cria a Inativa com `ativa:false`, move a escala no banco e confere que ela não recarrega) — suíte **34 suítes / 1075 asserções**.
+    - **Testes:** `test_depvalid_body.js` seções 6–9 (**38 asserções**), `test_assoc_body.js` adaptado (**64 asserções**) e `cloud_etapa3_body.js` (+6: cria a Inativa com `ativa:false`, move a escala no banco e confere que ela não recarrega) — suíte **34 suítes / 1077 asserções**.
 
 15. **Agenda nova: mini-cadastro com NOME + SIGLA e na última linha até o Concluir — CONCLUÍDO EM 18/10:**
     - *Pedido do usuário:* "ao incluir uma nova agenda ficou gravado uma nova agenda sem sigla; ela precisa ficar na última linha e só depois de concluir que vai em ordem alfabética; bloquear inclusão nova agenda sem sigla".
     - **Inclusão bloqueada sem sigla:** os botões ＋ Agenda / ＋ Pastor / ＋ Associação agora abrem o mini-cadastro `nadOvl` (NOME + SIGLA, ambos obrigatórios, com as travas de nome único e sigla vazia) — a agenda **só é criada** (`depAdd(tipo,nome,sigla)`, que agora já grava nome e sigla no banco) depois que os dois preenchem; acabou a "Nova agenda" gravada com sigla vazia.
     - **Última linha até o Concluir:** `DEPNOVAS` segura as agendas criadas na sessão no **fim da lista** (`renderDeps`); o **Concluir** (`fechaDeps()`) limpa o conjunto e elas entram na ordem alfabética.
-    - **Testes:** `test_depvalid_body.js` seções 10–11 (**50 asserções** no total) e `cloud_etapa3_body.js` (+2: nome e sigla gravados no banco) — suíte **34 suítes / 1075 asserções**.
+    - **Testes:** `test_depvalid_body.js` seções 10–11 (**50 asserções** no total) e `cloud_etapa3_body.js` (+2: nome e sigla gravados no banco) — suíte **34 suítes / 1077 asserções**.
 
 ---
 
@@ -293,7 +293,7 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1075 asserções / 34 suítes
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1077 asserções / 34 suítes
 # (821 do protótipo + 8 de tema + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
@@ -339,7 +339,7 @@ node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_autor_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
 
-# Suíte de 1 só vez (34 suítes | 1075 asserções)
+# Suíte de 1 só vez (34 suítes | 1077 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)

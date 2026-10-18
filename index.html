@@ -201,11 +201,11 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 #depDelOpts .doptSub{margin:-3px 0 7px 30px}
 #depDelOpts .doptSub select{width:100%;min-height:38px;padding:6px 9px;border-radius:10px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
 #depDelOpts .doptSub select:disabled{opacity:.5;cursor:not-allowed}
-/* mini-cadastro de agenda nova: nome + sigla obrigatórios antes de criar (18/10) */
-#nadOvl .nadlab{display:block;font-weight:800;margin:12px 0 5px}
-#nadOvl .nadlab b{font-weight:600;opacity:.75}
-#nadOvl input[type=text]{width:100%;min-height:40px;padding:8px 11px;border-radius:11px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
-#nadOvl input[type=text]:focus{outline:2px solid var(--blue)}
+/* mini-cadastros (nova agenda e redefinir senha): campos obrigatórios (18/10) */
+#nadOvl .nadlab,#scOvl .nadlab{display:block;font-weight:800;margin:12px 0 5px}
+#nadOvl .nadlab b,#scOvl .nadlab b{font-weight:600;opacity:.75}
+#nadOvl input[type=text],#scOvl input[type=text]{width:100%;min-height:40px;padding:8px 11px;border-radius:11px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
+#nadOvl input[type=text]:focus,#scOvl input[type=text]:focus{outline:2px solid var(--blue)}
 .deprow.trav{opacity:.9}
 .deprow.trav input,.deprow.trav select{opacity:.6;cursor:not-allowed}
 .deprow .travico{display:flex;align-items:center;justify-content:center;height:40px;font-size:16px;opacity:.75}
@@ -581,8 +581,8 @@ footer .sw input{width:16px;height:16px}
       <button class="btn azul" onclick="sbEntrar()">🔓 Entrar</button>
     </div>
     <p class="sub" style="margin-top:16px;font-size:13px">
-      Esqueceu a senha? Peça ao administrador para redefinir no painel do Supabase
-      (Authentication → Users → Reset password).
+      Esqueceu a senha? Peça ao administrador para redefinir no Gerenciar usuários
+      (🔑 Senha na linha do usuário).
     </p>
   </div>
 </div>
@@ -949,7 +949,7 @@ footer .sw input{width:16px;height:16px}
     </div>
     <div class="falarow" id="evFala" style="display:none">
       <button class="mic" id="evMic" onclick="falaAlterna()" title="Ditar o texto da escala por voz">🎤 Falar</button>
-      <span class="falahint" id="evFalaHint">dite só o <b>texto</b> da escala (data e agenda você escolhe na mão) · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
+      <span class="falahint" id="evFalaHint">dite só o <b>texto</b> da escala (data e agenda já vêm preenchidas) · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
     </div>
     <div class="evbtns">
       <button class="btn" onclick="salvarEv()">💾 Salvar</button>
@@ -1027,6 +1027,22 @@ footer .sw input{width:16px;height:16px}
     <div class="evbtns">
       <button class="btn azul" onclick="confirmaNovaAgenda()">Criar agenda</button>
       <button class="btn" onclick="$('nadOvl').classList.remove('on')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL REDEFINIR SENHA (18/10): 🔑 na lista de usuários — usa a ação senha da Edge Function ===== -->
+<div class="ovl" id="scOvl" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="modal" style="max-width:430px">
+    <h3>🔑 Redefinir senha</h3>
+    <p class="sub" id="scSub"></p>
+    <label class="nadlab">Nova senha <b>(mínimo 6 caracteres)</b></label>
+    <input type="text" id="scNova" maxlength="60" placeholder="nova senha de acesso" onkeydown="if(event.key==='Enter')confirmaSenha()">
+    <label class="nadlab">Repetir a nova senha</label>
+    <input type="text" id="scRep" maxlength="60" placeholder="digite a mesma senha de novo" onkeydown="if(event.key==='Enter')confirmaSenha()">
+    <div class="evbtns">
+      <button class="btn azul" onclick="confirmaSenha()">🔑 Redefinir</button>
+      <button class="btn" onclick="$('scOvl').classList.remove('on')">Cancelar</button>
     </div>
   </div>
 </div>
@@ -1730,7 +1746,7 @@ async function saveUser(){
    if(!alvo.uid){toast('⚠️ Não achei esse cadastro no Supabase');return}
    const ig=sbIgUuid(dados.igreja);
    if(!ig.ok){toast('⚠️ Igreja desconhecida no Supabase: '+dados.igreja);return}
-   if(senha){toast('A senha não é alterada por aqui – peça ao Admin Distrital para recriar o acesso.');return}
+   if(senha){toast('A senha não é alterada por aqui – use o botão 🔑 Senha ao lado do usuário para redefinir.');return}
    const r=await sbResposta('salvar o usuário',()=>SB.from('users').update({
      login:dados.user,nome:dados.nome,zap:dados.zap,nivel:dados.nivel,
      church_id:ig.id,dep:dados.dep}).eq('id',alvo.uid));
@@ -1793,6 +1809,36 @@ async function delUser(login,ig){
    :'Usuário excluído ✔');
 }
 
+let scAlvo=null;                            // usuário com o modal 🔑 de senha aberto
+function redefineSenha(login,ig){            // 🔑 na linha do usuário: redefine a senha de quem for gerenciável
+ const u=USUARIOS.find(x=>x.user===login&&(ig===undefined||x.igreja===ig));
+ if(!u)return;
+ if(!canManageUser(u)){toast('Você só gerencia usuários da sua igreja');return}
+ scAlvo=u;
+ $('scSub').textContent='Nova senha de '+u.nome+' (@'+u.user+') — '+
+   (sbAtivo()?'mínimo 6 caracteres; vale para o próximo login.':'protótipo sem Supabase: fica só nesta tela.');
+ $('scNova').value='';$('scRep').value='';
+ $('scOvl').classList.add('on');
+ setTimeout(()=>{const e=$('scNova');if(e&&e.focus)e.focus()},60);
+}
+async function confirmaSenha(){ // 🔑 só sai daqui com senha nova de 6+ digitos igual nas duas caixas
+ const u=scAlvo; if(!u)return;
+ const nova=$('scNova').value.trim(), rep=$('scRep').value.trim();
+ if(nova.length<6){toast('A senha precisa de pelo menos 6 caracteres');return}
+ if(nova!==rep){toast('As senhas não conferem — digite a mesma senha nas duas caixas');return}
+ $('scOvl').classList.remove('on');
+ if(!sbAtivo()){                              // protótipo: a senha vive só na memória
+  u.senha=nova;renderUserList();
+  toast('Senha de @'+u.user+' alterada ✔ (protótipo: só vale nesta tela)');
+  return;
+ }
+ if(!u.auth){toast('⚠️ Esse cadastro não tem conta de acesso no Supabase — cadastre o acesso de novo');return}
+ const r=await sbFn('senha',{auth_id:u.auth,senha:nova});   // Edge Function (Admin API) – trava no servidor também
+ if(r===null){toast('⚠️ A função criar-usuario ainda não está publicada no Supabase — publique-a para redefinir senhas.');return}
+ if(r&&r.erro){sbErro('redefinir a senha de @'+u.user,r.erro);return}
+ toast('Senha de @'+u.user+' alterada ✔ — já dá para entrar com a senha nova.');
+}
+
 function renderUserList(){
  const nv={visitante:'Membro',membro:'Membro/Líder',admin_local:'Admin Local',admin_dist:'Admin Distrital'};
  const lista=USUARIOS.filter(u=>S.role!=='admin_local'||u.igreja===ROLES.admin_local.myChurch);
@@ -1803,6 +1849,7 @@ function renderUserList(){
    const q=escOf(u.user.replace(/'/g,"\\'"));const ig=escOf(u.igreja.replace(/'/g,"\\'"));
    const btns=canManageUser(u)?`
      <button class="btn azul mini" title="Alterar usuário" onclick="editUser('${q}','${ig}')">✏️ Alterar</button>
+     <button class="btn mini" title="Redefinir a senha de acesso" onclick="redefineSenha('${q}','${ig}')">🔑 Senha</button>
      <button class="btn mini del" title="Excluir usuário" onclick="delUser('${q}','${ig}')">🗑 Excluir</button>`:'';
    return `<div class="urow chrow">
      <div class="chnm"><b>${escOf(u.nome)}</b> <span class="uid">@${escOf(u.user)}</span>
@@ -3078,17 +3125,16 @@ function openEv(id,date,ro){
  const e=id?S.EV.find(x=>x.id===id):null;
  // "ver" mostra a agenda DA PRÓPRIA escala; "editar/nova" só as agendas que ele edita
  const opts=((ro&&e)?[D(e.dep)].filter(Boolean):deptList().filter(d=>canEdit(d.id))).slice().sort(azNomes);
- // nova escala nasce em BRANCO (data, agenda e texto) — quem escolhe é o usuário (a voz só escreve o texto)
- $('evDep').innerHTML=(!ro&&!e?'<option value="">— escolher agenda —</option>':'')+
-   opts.map(d=>`<option value="${d.id}" ${e&&e.dep===d.id?'selected':''}>${escOf(d.n)}</option>`).join('');
+ // nova escala JÁ NASCE PREENCHIDA (pedido 18/10): data do dia clicado + agenda do filtro; só o texto é digitado/ditado
+ $('evDep').innerHTML=opts.map(d=>`<option value="${d.id}" ${e&&e.dep===d.id?'selected':''}>${escOf(d.n)}</option>`).join('');
  $('evDep').disabled=!!ro;
- const alvoDep=e?(e.dep||depPadrao(opts)):'';
- $('evDep').value=alvoDep;                  // em nova fica '' (a opção em branco)
+ const alvoDep=(e&&e.dep)?e.dep:depPadrao(opts);
+ $('evDep').value=alvoDep;                  // em nova já vem a agenda do filtro (depPadrao)
  const [y,m,d]=date.split('-');
  $('evSub').textContent=`${+d} de ${MESES[+m-1]} de ${y}`+(ro?' · somente visualização':'')+(e&&e.an?' · lançada por '+e.an:'');   // 4) autor da escala
  $('evTxt').value=e?e.t:'';
  $('evTxt').readOnly=!!ro;
- $('evDate').value=e?date:'';               // em nova a data também vem vazia (fica a data clicada salva no dataset)
+ $('evDate').value=date;                    // em nova já vem a data do dia clicado
  $('evDate').disabled=!!ro;
  $('evDate').style.opacity=ro?.5:1;
  $('evDel').style.display=(e&&!ro)?'':'none';
@@ -3101,8 +3147,9 @@ function openEv(id,date,ro){
  if(!ro)setTimeout(()=>$('evTxt').focus(),80);
 }
 // diz EM QUAL AGENDA a escala vai cair (título + faixa de aviso) e avisa quem só visualiza
-function depPadrao(opts){                   // prefere a agenda que ele está VENDO no filtro da lateral
- return (opts.find(d=>S.on.has(d.id))||opts[0]||{}).id||'';
+function depPadrao(opts){                   // agenda do filtro que ele EDITA (distrito fica por último)
+ const minha=d=>S.on.has(d.id)&&!isSharedDep(d.id);
+ return ((opts.find(minha)||opts.find(d=>S.on.has(d.id))||opts.find(d=>!isSharedDep(d.id))||opts[0])||{}).id||'';
 }
 function atualizaEvDep(){
  const id=$('evOvl').dataset.id, ro=$('evDep').disabled;

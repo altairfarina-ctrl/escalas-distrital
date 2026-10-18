@@ -116,7 +116,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
   está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
 - Teste `test_fala_body.js` (75 asserções, `SpeechRecognition` falso) — suíte total
-  **34 suítes / 1075 asserções** zerada de falhas.
+  **34 suítes / 1077 asserções** zerada de falhas.
 
 ### Voz nos 3 campos da escala + aviso de permissão — **REVERTIDO EM 18/10** (só o fix do salvamento sem `autor_nome` continua)
 
@@ -136,7 +136,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   coluna (flag `SB_AUTOR_AUSENTE`), sem perder a escala, e o toast final lembra a rodar
   `supabase_autor_nome.sql`. O `select` de carga já tinha o mesmo fallback.
 - Testes: `test_fala_body.js` (75) + `cloud_autor_body.js` (21, inclui o insert/update sem
-  a coluna) — suíte **34 suítes / 1075 asserções** zerada de falhas.
+  a coluna) — suíte **34 suítes / 1077 asserções** zerada de falhas.
 
 ### Voz v3: "salvar" em qualquer ponto e "concluir" excluída — agenda em fins separados **REVERTIDO EM 18/10**
 
@@ -151,16 +151,18 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   resultados finais separados (por isso "agenda diaconato" não trocava); `FALA_RE_PEND`
   segura o dito que termina em "agenda" [artigo] e junta com o próximo final.
 - Dica da linha do microfone e o rótulo do botão agora falam **"salvar"**.
-- Teste `test_fala_body.js` (**106 asserções**) — suíte **34 suítes / 1075 asserções**
+- Teste `test_fala_body.js` (**106 asserções**) — suíte **34 suítes / 1077 asserções**
   zerada de falhas.
 
 ### Voz v4 + nova escala em branco — separar data/agenda por voz **REVERTIDO EM 18/10**
 
 **Concluído:** 18/10/2026 · *(pedido em conversa)*
 
-- **Nova escala nasce em branco:** data, agenda (opção "— escolher agenda —") e texto
-  vazios; o título fica só "Nova escala" e a faixa "a escala vai para…" aparece só
-  quando uma agenda é escolhida (select ou voz) — antes já abria numa agenda padrão.
+- ~~**Nova escala nasce em branco:** data, agenda (opção "— escolher agenda —") e
+  texto vazios; o título fica só "Nova escala" e a faixa "a escala vai para…" aparece
+  só quando uma agenda é escolhida.~~ — **substituído no mesmo 18/10 (2º pedido):**
+  a nova escala volta a **subir preenchida** (data do dia + agenda do filtro) e só o
+  texto nasce em branco (ver seção do revert).
 - **Nome da agenda dito sem a palavra "agenda":** `falaAgenda()` casa o dito que é
   exatamente o nome (`pregadores`, `Limpeza.`) e, com **data no dito**, o nome logo
   no início do resto também vira agenda (`falaAgendaInicio()`): "24/10 pregadores
@@ -176,7 +178,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - **Permissão no salvamento:** `salvarEv()` continua barrando agenda que o usuário
   não edita (além do aviso na hora da fala).
 - Teste `test_fala_body.js` (**106**) + `test_lider_body.js` (54 → 56) — suíte
-  **34 suítes / 1075 asserções** zerada de falhas.
+  **34 suítes / 1077 asserções** zerada de falhas.
 
 ### Ordem alfabética em todas as listas — "as demais igrejas estão com as escalas fora de ordem"
 
@@ -204,7 +206,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   atravessam as 2 colunas e ficam abaixo do Filtro Escalas, como antes.
 - Teste `test_az_body.js` (17 → **22 asserções**) embaralhando `DEPTS` de propósito
   (emula o Supabase fora de ordem) e conferindo as 4 listas, e `test_gblk_body.js`
-  com o CSS das 2 colunas — suíte **34 suítes / 1075 asserções** zerada de falhas.
+  com o CSS das 2 colunas — suíte **34 suítes / 1077 asserções** zerada de falhas.
 
 ### Travas no Gerenciar agendas: nome único + sigla obrigatória
 
@@ -217,7 +219,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   borda vermelha e placeholder "SIGLA OBRIGATÓRIA", o **Concluir** só fecha com
   todas as siglas em dia (lista o que falta) e a criação lembra do cadastro.
 - Teste novo `test_depvalid_body.js` (**50 asserções**) — suíte
-  **34 suítes / 1075 asserções** zerada de falhas.
+  **34 suítes / 1077 asserções** zerada de falhas.
 
 ### Excluir agenda: 3 destinos para as escalas (Inativa / outra agenda / excluir)
 
@@ -233,7 +235,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   fixo `inativa`. As escalas guardadas continuam intactas e invisíveis.
 - **Testes:** `test_depvalid_body.js` (seções 6–9, **38 asserções**),
   `test_assoc_body.js` (**64**) e `cloud_etapa3_body.js` (+6) — suíte
-  **34 suítes / 1075 asserções** zerada de falhas.
+  **34 suítes / 1077 asserções** zerada de falhas.
 
 ### Agenda nova: mini-cadastro com nome + sigla e na última linha até o Concluir
 
@@ -245,10 +247,10 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - **Ordem:** a agenda nova fica na **última linha** (`DEPNOVAS`) e só entra na
   ordem alfabética depois do **Concluir** (`fechaDeps()`).
 - Testes `test_depvalid_body.js` (seções 10–11, **50 asserções**) e
-  `cloud_etapa3_body.js` (+2) — suíte **34 suítes / 1075 asserções** zerada.
+  `cloud_etapa3_body.js` (+2) — suíte **34 suítes / 1077 asserções** zerada.
 
 
-### Revert da voz: a fala escreve SÓ o TEXTO (data e agenda manuais) — pedido em 18/10
+### Revert da voz: a fala escreve SÓ o TEXTO — e a nova escala volta a subir PREENCHIDA — pedidos em 18/10
 
 **Registrado em:** 18/10/2026 · **Concluído:** 18/10/2026
 
@@ -265,7 +267,15 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   "Data da escala: …"/"Agenda: X". `falaNorm()` continua (travas de nome único).
 - **Vale para a v3/v4:** "25/10 salvar" agora grava com o **texto** "25/10" (sem trocar
   a data) e "24/10 pregadores Altair salvar" grava o texto inteiro, com data e agenda
-  escolhidas na mão. Continuam valendo: **nova escala em branco**, fix do texto perdido
-  (`posSalvar`), **salvar por etapas** e a trava de permissão do `salvarEv()`.
-- Teste `test_fala_body.js` reescrito para o comportamento novo (**81 asserções**)
-  — suíte **34 suítes / 1075 asserções** zerada de falhas.
+  escolhidas na mão. Continuam valendo: fix do texto perdido (`posSalvar`), **salvar
+  por etapas** e a trava de permissão do `salvarEv()`.
+- **2º pedido no mesmo dia (18/10, imagem do modal):** *"precisa subir preenchido a data
+  e escala"* — a tela de nova escala **abre já com data e agenda preenchidas**: a data
+  do dia clicado e a agenda do filtro lateral (`depPadrao()`), que agora prefere uma
+  agenda **que o usuário edita** e **que não é do distrito** (antes o Admin Distrital
+  podia cair na ANP/Pastoral — e a escala ia para a lista compartilhada em vez do
+  calendário). A opção "— escolher agenda —" saiu do select e o título já sai
+  "Nova escala · <agenda>"; **só o texto nasce em branco**, para digitar ou ditar.
+- Teste `test_fala_body.js` reescrito para o comportamento novo (**84 asserções**) e
+  `test_lider_body.js` atualizado para a escala já preenchida (55) — suíte
+  **34 suítes / 1077 asserções** zerada de falhas.
