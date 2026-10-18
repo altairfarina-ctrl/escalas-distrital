@@ -116,7 +116,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
   está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
 - Teste `test_fala_body.js` (75 asserções, `SpeechRecognition` falso) — suíte total
-  **34 suítes / 1055 asserções** zerada de falhas.
+  **34 suítes / 1069 asserções** zerada de falhas.
 
 ### Voz nos 3 campos da escala + aviso de permissão (e fix do salvamento sem `autor_nome`)
 
@@ -136,7 +136,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   coluna (flag `SB_AUTOR_AUSENTE`), sem perder a escala, e o toast final lembra a rodar
   `supabase_autor_nome.sql`. O `select` de carga já tinha o mesmo fallback.
 - Testes: `test_fala_body.js` (75) + `cloud_autor_body.js` (21, inclui o insert/update sem
-  a coluna) — suíte **34 suítes / 1055 asserções** zerada de falhas.
+  a coluna) — suíte **34 suítes / 1069 asserções** zerada de falhas.
 
 ### Voz v3: "salvar" em qualquer ponto, "concluir" excluída e agenda em fins separados
 
@@ -151,7 +151,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   resultados finais separados (por isso "agenda diaconato" não trocava); `FALA_RE_PEND`
   segura o dito que termina em "agenda" [artigo] e junta com o próximo final.
 - Dica da linha do microfone e o rótulo do botão agora falam **"salvar"**.
-- Teste `test_fala_body.js` (**106 asserções**) — suíte **34 suítes / 1055 asserções**
+- Teste `test_fala_body.js` (**106 asserções**) — suíte **34 suítes / 1069 asserções**
   zerada de falhas.
 
 ### Voz v4 + nova escala em branco (pedido do usuário após teste real)
@@ -176,7 +176,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - **Permissão no salvamento:** `salvarEv()` continua barrando agenda que o usuário
   não edita (além do aviso na hora da fala).
 - Teste `test_fala_body.js` (**106**) + `test_lider_body.js` (54 → 56) — suíte
-  **34 suítes / 1055 asserções** zerada de falhas.
+  **34 suítes / 1069 asserções** zerada de falhas.
 
 ### Ordem alfabética em todas as listas — "as demais igrejas estão com as escalas fora de ordem"
 
@@ -204,7 +204,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   atravessam as 2 colunas e ficam abaixo do Filtro Escalas, como antes.
 - Teste `test_az_body.js` (17 → **22 asserções**) embaralhando `DEPTS` de propósito
   (emula o Supabase fora de ordem) e conferindo as 4 listas, e `test_gblk_body.js`
-  com o CSS das 2 colunas — suíte **34 suítes / 1055 asserções** zerada de falhas.
+  com o CSS das 2 colunas — suíte **34 suítes / 1069 asserções** zerada de falhas.
 
 ### Travas no Gerenciar agendas: nome único + sigla obrigatória
 
@@ -216,5 +216,16 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - **Sigla obrigatória:** `depSigla()` não aceita vazio, a linha sem sigla fica com
   borda vermelha e placeholder "SIGLA OBRIGATÓRIA", o **Concluir** só fecha com
   todas as siglas em dia (lista o que falta) e a criação lembra do cadastro.
-- Teste novo `test_depvalid_body.js` (**17 asserções**) — suíte
-  **34 suítes / 1055 asserções** zerada de falhas.
+- Teste novo `test_depvalid_body.js` (**27 asserções**) — suíte
+  **34 suítes / 1069 asserções** zerada de falhas.
+
+### Excluir agenda preserva as escalas (mova-as para outra agenda)
+
+**Registrado em:** 18/10/2026 · **Concluído:** 18/10/2026
+
+- **Com escalas:** a exclusão abre o seletor "mova-as para:" (`depDelOvl`) e
+  `depDelConfirma()` move as escalas no **banco** e na **tela** (nunca apaga) —
+  só depois a agenda some; aviso "Agenda excluída — N escalas movidas para X ✔".
+- **Sem escalas:** exclui direto com o confirm simples.
+- `test_depvalid_body.js` (seções 6–7, **27 asserções**) + `test_assoc_body.js`
+  adaptado ao fluxo novo (**64 asserções**) — suíte **34 suítes / 1069 asserções** zerada.
