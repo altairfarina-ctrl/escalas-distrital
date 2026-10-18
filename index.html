@@ -174,6 +174,7 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 .quick button{flex:1;padding:6px;border-radius:9px;border:1px solid var(--chip-b);background:var(--chip);
  color:var(--muted);font:700 12px var(--f-body);cursor:pointer}
 .quick button:hover{color:var(--ink);border-color:var(--blue)}
+.quick button.on{color:var(--blue);border-color:var(--blue);background:rgba(47,140,255,.12)}  /* filtro ativo: borda azul */
 .ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:0 7px 4px}
 .ghead span{font:700 12px var(--f-display);color:var(--purple);letter-spacing:.05em;text-transform:uppercase}
 .deprow{display:grid;grid-template-columns:46px 1fr 84px 140px 40px;gap:8px;align-items:center;margin-bottom:8px}
@@ -613,6 +614,36 @@ footer .sw input{width:16px;height:16px}
         <span>ACMS<small>Site oficial</small></span>
         <i class="go">↗</i>
       </a>
+      <a role="menuitem" href="https://www.novotempo.com/programa/licoesdabiblia/" target="_blank" rel="noopener"
+         title="Lição_NT – Lições da Bíblia (Novo Tempo)">
+        <span class="lic" aria-hidden="true">
+          <svg viewBox="0 0 34 34" width="22" height="22" role="img" aria-label="Lição NT">
+            <rect width="34" height="34" rx="7" fill="#0A1B3D"/>
+            <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M17 12.2C14.7 10.5 11.8 10.1 9.1 10.8 8.7 10.9 8.5 11.2 8.5 11.6V23.2c0 .4.3.8.7.7 2.7-.6 5.7-.2 7.8 1.8z"/>
+              <path d="M17 12.2c2.3-1.7 5.2-2.1 7.9-1.4.4.1.6.4.6.8V23.2c0 .4-.3.8-.7.7-2.7-.6-5.7-.2-7.8 1.8z"/>
+            </g>
+          </svg>
+        </span>
+        <span>Lição_NT<small>Lições da Bíblia – Novo Tempo</small></span>
+        <i class="go">↗</i>
+      </a>
+      <a role="menuitem" href="https://mais.cpb.com.br/licao-adultos/" target="_blank" rel="noopener"
+         title="Lição-Ad_CPB – Lição de Adultos (CPB)">
+        <span class="lic" aria-hidden="true">
+          <svg viewBox="0 0 34 34" width="22" height="22" role="img" aria-label="Lição Adultos CPB">
+            <rect width="34" height="34" rx="7" fill="#0E3B2A"/>
+            <g fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M17 11.4C14.7 9.7 11.8 9.3 9.1 10 8.7 10.1 8.5 10.4 8.5 10.8V22.4c0 .4.3.8.7.7 2.7-.6 5.7-.2 7.8 1.8z"/>
+              <path d="M17 11.4c2.3-1.7 5.2-2.1 7.9-1.4.4.1.6.4.6.8V22.4c0 .4-.3.8-.7.7-2.7-.6-5.7-.2-7.8 1.8z"/>
+            </g>
+            <text x="17" y="31.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif"
+                  font-size="7.5" font-weight="800" fill="#fff" letter-spacing=".5">CPB</text>
+          </svg>
+        </span>
+        <span>Lição-Ad_CPB<small>Lição de Adultos – CPB</small></span>
+        <i class="go">↗</i>
+      </a>
     </div>
   </div>
   <div class="grow"></div>
@@ -661,9 +692,9 @@ footer .sw input{width:16px;height:16px}
       <h3>Agendas</h3>
     </div>
     <div class="quick">
-      <button onclick="setAll(true)">✔ Todos</button>
-      <button onclick="setAll(false)">✘ Nenhum</button>
-      <button onclick="setMine()">Só as minhas</button>
+      <button id="qTodos" onclick="setAll(true)">✔ Todos</button>
+      <button id="qNenhum" onclick="setAll(false)">✘ Nenhum</button>
+      <button id="qMinhas" onclick="setMine()">Só as minhas</button>
     </div>
     <div id="agList"></div>
 
@@ -1066,7 +1097,7 @@ const D=id=>DEPTS.find(d=>d.id===id);
 const ROLES={
  visitante :{badge:'👁 Membro',        perm:'Somente visualização – filtra e imprime; vê apenas a própria igreja', perms:[],         allChurchs:false, lockChurch:true},
  admin_dist:{badge:'🛠 Admin Distrital',  perm:'Edita TODAS as igrejas e agendas do distrito',    perms:'all',      allChurchs:true},
- admin_local:{badge:'🛠 Admin Local',     perm:'Edita a sua igreja – as agendas Pastoral e de Associação são do Admin Distrital',   perms:'all',      allChurchs:false, myChurch:'IASD Jardim Kakimori'},
+ admin_local:{badge:'🛠 Admin Local',     perm:'Edita a sua igreja – as agendas Pastoral e de Associação são do Admin Distrital',   perms:'all',      allChurchs:false, myChurch:'IASD Jardim Kakimori', lockChurch:true},
  membro    :{badge:'🎵 Membro (Líder)',  perm:'Edita somente as agendas em que é líder (marcadas no cadastro) e apenas na sua igreja', perms:[], allChurchs:false, lockChurch:true}
 };
 
@@ -1101,7 +1132,7 @@ const T={
 
 const now=new Date();
 const S={y:now.getFullYear(),m:now.getMonth(),mod:'escalas',role:'visitante',church:null,hidden:false,
-         on:new Set(DEPTS.map(d=>d.id)),EV:[],nid:1,lider:null,showOff:false};
+         on:new Set(DEPTS.map(d=>d.id)),EV:[],nid:1,lider:null,showOff:false,quick:null};
 const anoBase=S.y;                          // ano inicial: o seletor de ano nunca perde o ponto de partida
 const seeded=new Set();
 
@@ -1135,7 +1166,10 @@ function podeMexer(id){                     // mesma trava no ⚙ Gerenciar agen
 function igrejaTravada(){                   // níveis presos à própria igreja (Membro comum e Líder)
  return !!ROLES[S.role].lockChurch;
 }
-function msgIgTravada(){return (S.role==='membro'?'Nível Membro/Líder':'Nível Membro')+': você vê apenas a sua igreja'}
+function msgIgTravada(){
+ if(S.role==='admin_local')return 'Admin Local: você vê apenas a sua igreja';
+ return (S.role==='membro'?'Nível Membro/Líder':'Nível Membro')+': você vê apenas a sua igreja'
+}
 function isDistAdmin(){return S.role==='admin_dist'}
 function canAdmin(){const r=ROLES[S.role];return r.perms==='all'&&(r.allChurchs||S.church===r.myChurch)}
 function canEditAny(){return deptList().some(d=>canEdit(d.id))}
@@ -1223,7 +1257,13 @@ function renderChurches(){
  $('btnAddCh').style.display=isDistAdmin()?'':'none';
 }
 function pickChurch(c){
- if(igrejaTravada()&&S.church&&c!==S.church){toast(msgIgTravada());return}
+ if(igrejaTravada()){
+   const minha=ROLES[S.role].myChurch;
+   if(minha&&c!==minha&&CHURCHES.includes(minha)){   // Admin Local: só a igreja dele vale, SEMPRE
+     c=minha;
+     if(S.church===minha){toast(msgIgTravada());return}   // já estava na dele: só avisa
+   }else if(S.church&&c!==S.church){toast(msgIgTravada());return}
+ }
  S.church=c;
  $('chSel').value=c;
  loadChurch(c);
@@ -1656,6 +1696,9 @@ function setRole(v){
 function setMyChurch(c){              // cada igreja tem o SEU Admin Local (seletor do topo)
  if(!CHURCHES.includes(c))return;
  ROLES.admin_local.myChurch=c;
+ if(S.role==='admin_local'){          // a visão acompanha: ele só enxerga a igreja dele
+   S.church=c; $('chSel').value=c; loadChurch(c);
+ }
  render();
  toast('Admin Local da igreja: '+c);
 }
@@ -1663,6 +1706,7 @@ function setMyChurch(c){              // cada igreja tem o SEU Admin Local (sele
 /* ---------- módulos ---------- */
 function switchMod(m){
  S.mod=m;
+ S.quick=null;                                 // seleção nova: o destaque volta a acompanhar
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
  if(m==='escalas') S.on=new Set(DEPTS.map(d=>d.id));
  if(m==='pastoral') S.on=new Set(DEPTS.filter(d=>d.past).map(d=>d.id));
@@ -1733,12 +1777,31 @@ if(window.addEventListener){
 })();
 function toggleHide(v){S.hidden=v;document.body.classList.toggle('hidesmall',v)}
 function toggleOffDays(v){S.showOff=!!v;renderCal()}   // escalas dos dias que são de outro mês
-function setAll(v){S.on=new Set(v?deptList().map(d=>d.id):[]);renderSide();renderCal()}
+function setAll(v){S.quick=v?'todos':'nenhum';S.on=new Set(v?deptList().map(d=>d.id):[]);renderSide();renderCal()}
 function setMine(){
  const mine=deptList().filter(d=>canEdit(d.id)).map(d=>d.id);
  S.on=new Set(mine.length?mine:deptList().slice(0,2).map(d=>d.id));
+ S.quick='minhas';
  renderSide();renderCal();
  toast(mine.length?'Mostrando só as suas agendas':'Nenhuma agenda sua – mostrando 2 exemplos');
+}
+/* destaque (borda azul) no botão do filtro rápido em uso */
+function renderQuick(){
+ const dl=deptList(),n=dl.length;
+ const todos=n&&S.on.size===n&&dl.every(d=>S.on.has(d.id));
+ if(S.quick==='todos'&&!todos)S.quick=null;            // a seleção mudou na mão: destaque some
+ if(S.quick==='nenhum'&&S.on.size)S.quick=null;
+ if(S.quick==='minhas'){                                // continua ativo só enquanto a seleção ainda é a dele
+  const mine=dl.filter(d=>canEdit(d.id)).map(d=>d.id);
+  const igual=mine.length===S.on.size&&mine.every(x=>S.on.has(x));
+  if(!igual&&mine.length)S.quick=null;                 // sem agendas dele, mantém o destaque (foi ele que clicou)
+ }
+ if(!S.quick){                                 // sem clique explícito: acompanha o estado da seleção
+  if(!S.on.size)S.quick='nenhum';
+  else if(todos)S.quick='todos';
+ }
+ [['todos','qTodos'],['nenhum','qNenhum'],['minhas','qMinhas']].forEach(([k,id])=>{
+  const b=$(id); if(b)b.classList.toggle('on',S.quick===k)});
 }
 
 /* ---------- lista de oficiais ---------- */
@@ -2375,6 +2438,7 @@ function renderSide(){
  }
  if(!g)g='<p class="sub">Nenhuma agenda neste módulo. Use o ⚙ Gerenciar agendas para marcar uma agenda como Agenda Pastoral ou Agenda Associação.</p>'
  $('agList').innerHTML=g;
+ renderQuick();
  const isAdmin=canAdmin();
  posBtnDeps();
  $('btnDeps').style.display=isAdmin?'':'none';

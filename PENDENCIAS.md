@@ -107,6 +107,60 @@ Embrulhar cada grupo (título + seus itens) num `<div class="gblk">` e usar `dis
 
 ---
 
+## 4. Excluir usuário não pode apagar as escalas que ele lançou
+
+**Registrado em:** 18/10/2026 · **Status:** pendente (comportamento atual já é o desejado — falta formalizar com teste)
+
+**O que foi pedido:** quando o Admin Distrital exclui um **membro líder**, um **Admin Local** ou outro **Admin Distrital**, as **escalas lançadas por esse usuário não podem ser excluídas** — elas devem continuar na agenda.
+
+**Comportamento atual (já correto):**
+
+| Caminho | O que acontece hoje |
+|---|---|
+| Protótipo (`delUser`, linha 1607) | Remove só de `USUARIOS`; **não toca** em `S.EV`/`EVSTORE` — as escalas ficam. |
+| Supabase (`supabase_schema.sql`, linha 89) | `events.created_by` tem `on delete set null` — o usuário é apagado, a escala **perde o autor** (`created_by` → NULL) mas **não é excluída** (sem `cascade` naquele FK). |
+
+**O que falta (para formalizar):**
+
+1. **Teste de regressão** garantindo que `delUser()` não remove nenhuma escala do sistema (nem no protótipo nem no caminho Supabase).
+2. **Melhoria opcional:** preservar o **nome do autor** na escala mesmo depois de o usuário ser excluído — hoje, no Supabase, `created_by` vira NULL e o nome se perde; no protótipo, o nome nem é gravado na escala. Ideia: gravar `autorNome` (texto) junto da escala, para a escala mostrar "lançada por X" mesmo depois de X sair do sistema.
+
+---
+
+## 5. Destacar com cor diferente a última agenda marcada/clicada na lateral
+
+**Registrado em:** 18/10/2026 · **Status:** pendente
+
+**O que foi pedido:** a **última opção marcada/clicada** no FILTRO ESCALAS da lateral deve ficar com **cor diferente** das demais — um destaque visual para mostrar qual agenda o usuário acabou de interagir.
+
+**Situação hoje:**
+
+- Cada linha da lateral é um `.ag` com um `.box` (checkbox) que já usa a **cor própria da agenda** (`--c`):
+  - `.ag .box{border:2px solid var(--c)}` — vazio com a borda na cor da agenda (linha 158);
+  - `.ag.on .box{background:var(--c)}` — preenchido com a cor da agenda + ✓ quando marcado (linhas 159–160).
+- O clique chama `tog(id)` (linha 2423), que só alterna `S.on` e chama `renderSide();renderCal()` — **não guarda qual foi o último clicado**.
+- Ou seja: todas as agendas marcadas ficam **visualmente iguais** (cada uma com a sua cor, sem diferenciação de "última ação").
+
+**Onde mexer no `index.html`:**
+
+| Ponto | Linha | O que fazer |
+|---|---|---|
+| `S` (estado) | ~1103 | Acrescentar um campo `lastDep:null` para guardar o id da última agenda clicada |
+| `tog(id)` | ~1740 | Gravar `S.lastDep=id` antes de `renderSide();renderCal()` |
+| `agRow(d)` | 2411–2415 | Comparar `d.id===S.lastDep` e acrescentar uma classe extra (ex.: `last`) no `<div class="ag">` |
+| CSS `.ag.last` | 156–161 | Estilo do destaque: fundo mais forte, borda grossa ou glow na cor da agenda (ex.: `background:rgba(47,140,255,.15)` ou `box-shadow:0 0 0 2px var(--c)`) |
+| `@media print` | 350 | Garantir que o destaque **não vai para o papel** (o `.side` já é oculto, então provavelmente não precisa de nada) |
+
+**Detalhes a decidir ao implementar:**
+
+1. **O destaque some ao desmarcar?** Duas opções:
+   - (a) o destaque acompanha o **último clique**, seja para marcar **ou** desmarcar (mostra "foi este que você mexeu por último");
+   - (b) só aparece quando a agenda está **marcada** (desmarcou, some o destaque).
+2. **Cor do destaque:** usar a própria cor da agenda (`--c`) num fundo/borda mais saturado, ou uma cor fixa (ex.: azul `#2F8CFF`) para todas, independente da agenda?
+3. **Persistência:** o `lastDep` vale só **na sessão** (recarregou a página, zera) — não precisa ir para o `localStorage`/Supabase.
+
+---
+
 ## Concluídas
 
 *(mover os itens para cá quando forem implementados)*

@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 23 suítes / 730 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 24 suítes / 747 asserções) **zeradas de falhas**.
 
 ---
 
@@ -232,6 +232,10 @@ Site distrital onde administradores e líderes de departamento publicam **escala
    - **Investigação de 15/10 (só leitura):** o app **não** cria aba sozinha — só há `window.open(url,'_blank')` em `verPdf()` (anexo PDF, linha ~1696) e no link do rodapé "🌐 Site da ANP" (`target="_blank"`, linha ~559). As abas repetidas são do **próprio navegador** (toques/aberturas do usuário). *A confirmar em aparelho real.*
    - **Hipótese do login:** `sbBoot()` só restaura sessão se o Supabase responder — aba antiga/congelada, sessão expirada ou **projeto em pausa** (plano gratuito, ver aviso no topo do §7) caem na tela de login crua.
    - **Checklist do próximo passo:** (a) confirmar o fenômeno em aparelho real; (b) se clicar na aba levar ao login **mesmo com sessão válida**, endurecer `sbBoot()` (retry + aviso claro "sessão expirada – entre de novo" em vez do login cru); (c) dar **título distinto por aba/igreja** (`document.title` com o nome da igreja aberta) para as abas não serem todas iguais; (d) decidir se `verPdf()` abre em aba nova ou embute no app; (e) no celular em horizontal, ver se a AppBar do navegador pode ser escondida (visualização em tela cheia / screen orientation).
+10. **🎨 Destaque (borda azul) no filtro rápido da lateral — ✅ CONCLUÍDO EM 18/10:**
+    - *Pedido do usuário (18/10):* "se eu cliquei para marcar todas as agendas nesse filtro, esse botão precisa ficar com a borda azul; se eu cliquei em somente as minhas, precisa ficar a borda em azul".
+    - **Implementação:** os 3 botões ganharam `id` (`#qTodos`/`#qNenhum`/`#qMinhas`), CSS `.quick button.on` (borda + texto + fundo em azul) e o estado `S.quick` (`todos`/`nenhum`/`minhas`/`null`), atualizado por `setAll()`/`setMine()` e pintado por **`renderQuick()`** chamado no fim de `renderSide()`. O destaque **acompanha a seleção**: clicar numa agenda na mão tira o que não corresponde mais e reacende sozinho (ex.: marcar tudo de volta → "✔ Todos"); trocar de módulo zera (`switchMod`); sem nenhuma agenda própria, o destaque fica no "Só as minhas" que foi clicado. Bônus: **`pickChurch()` do Admin Local fechado de vez** — antes, se a igreja ainda não estava escolhida (`S.church` null), o cartão de outra igreja passava; agora o papel com igreja fixa (`myChurch`) sempre cai na igreja dele.
+    - **Testes:** suíte nova `test_quick_body.js` (**15 asserções**); além disso **11 testes desatualizados** em 6 suítes foram atualizados para as mudanças legítimas do app (rodapé → menu Links Externos, `meBox` → `perfTip`, grupo "ESCALAS" → "Filtro Escalas", badge com espaço, trava de igreja do Admin Local, marcador do `admBox`). **Suíte total: 24 suítes / 747 asserções, todas verdes.**
 
 ---
 
@@ -243,8 +247,8 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 730 asserções / 23 suítes
-# (600 + 8 de tema do protótipo + 66 Etapa 3 + 18 Edge Function + 26 demo-removida + 12 vazamento)
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 747 asserções / 24 suítes
+# (623 + 8 de tema do protótipo + 66 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (45)
 node "$env:TEMP\opencode\test_church.js" test_membro_body.js   # nível membro (19)
@@ -253,7 +257,7 @@ node "$env:TEMP\opencode\test_church.js" test_oficial_body.js # lista de oficiai
 node "$env:TEMP\opencode\test_church.js" test_print_body.js   # impressão: escolha de agendas (28)
 node "$env:TEMP\opencode\test_church.js" test_prog_body.js   # módulo programação (82)
 node "$env:TEMP\opencode\test_church.js" test_assoc_body.js  # agenda associação + rótulos (60)
-node "$env:TEMP\opencode\test_church.js" test_assoc_perm.js  # permissões das agendas do distrito (44)
+node "$env:TEMP\opencode\test_church.js" test_assoc_perm.js  # permissões das agendas do distrito (45)
 node "$env:TEMP\opencode\test_church.js" test_share_body.js  # agendas compartilhadas entre igrejas (25)
 node "$env:TEMP\opencode\test_church.js" test_rename_body.js # rename/excluir igreja migra dados (19)
 node "$env:TEMP\opencode\test_church.js" test_lider_body.js  # líder x igreja alheia + cadastro + destino da escala (54)
@@ -263,6 +267,7 @@ node "$env:TEMP\opencode\test_church.js" test_escape_body.js # escape de HTML (1
 node "$env:TEMP\opencode\test_church.js" test_limpeza_body.js # código morto + jump (13)
 node "$env:TEMP\opencode\test_church.js" test_menores_body.js # guarda/S.on/ano (19)
 node "$env:TEMP\opencode\test_church.js" test_offdays_body.js # dias de fora do mês + estrutura da grade (31)
+node "$env:TEMP\opencode\test_church.js" test_quick_body.js  # destaque (borda azul) do filtro rápido (15)
 node "$env:TEMP\opencode\test_church.js" test_theme.js                        # tema (8)
 
 # Etapa 3 — gravação (Supabase falso em memória) — 66 asserções
@@ -271,13 +276,13 @@ node "$env:TEMP\opencode\cloud_harness.js" cloud_etapa3_body.js
 # Edge Function criar-usuario (fallback + cria/exclui contas) — 18 asserções
 node "$env:TEMP\opencode\cloud_harness.js" test_edgefn_body.js
 
-# Opção de demonstração REMOVIDA — testes de regressão (26 asserções)
+# Opção de demonstração REMOVIDA — testes de regressão (27 asserções)
 node "$env:TEMP\opencode\cloud_harness.js" test_demo_body.js
 
 # Vazamento: nada local/protótipo grava no banco (12 asserções)
 node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 
-# Suíte de 1 só vez (23 suítes | 730 asserções)
+# Suíte de 1 só vez (24 suítes | 747 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)
