@@ -167,6 +167,8 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 #agList .ghead{break-inside:avoid;break-after:avoid-column}
 #agList .sub{break-inside:avoid;break-after:avoid-column}
 .gblk{display:contents}                              /* 3) embrulho dos grupos some no desktop: layout idêntico */
+/* Pastoral e Associação são OUTRAS agendas: voltam a ficar ABAIXO, atravessando as 2 colunas (18/10) */
+#agList .gblk.gpast:not(.sog),#agList .gblk.gassoc:not(.sog){display:block;column-span:all;break-inside:avoid}
 #agList .ag{padding:6px 5px;gap:7px;min-width:0;break-inside:avoid}
 #agList .ag .box{width:16px;height:16px}
 #agList .ag .box::after{font-size:10px}
@@ -489,6 +491,8 @@ footer .sw input{width:16px;height:16px}
 
   /* os embrulhos dos grupos não criam layout: os itens caem direto nas 2 colunas */
   #agList .gblk{display:contents}
+  /* Pastoral e Associação ficam ABAIXO, atravessando as 2 colunas (18/10) */
+  #agList .gblk.gpast:not(.sog),#agList .gblk.gassoc:not(.sog){display:block;column-span:all;break-inside:avoid}
 
   /* ===== menu de perfil (aberto pelo 👤) ===== */
   .perfil{display:none;position:absolute;top:calc(100% + 8px);right:12px;left:12px;
