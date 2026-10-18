@@ -192,6 +192,7 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 .deprow .dtype{min-height:40px;padding:7px 9px;border-radius:11px;border:1px solid var(--border-2);
  background:var(--field);color:var(--ink);font:600 13.5px var(--f-body)}
 .deprow .dname:focus,.deprow .dtype:focus,.deprow .dsig:focus{outline:2px solid var(--blue)}
+.deprow .dsig.semsig{border-color:#FF5C5C;box-shadow:0 0 0 1px rgba(255,92,92,.45)}   /* sigla obrigatória (18/10) */
 .deprow.trav{opacity:.9}
 .deprow.trav input,.deprow.trav select{opacity:.6;cursor:not-allowed}
 .deprow .travico{display:flex;align-items:center;justify-content:center;height:40px;font-size:16px;opacity:.75}
@@ -975,7 +976,7 @@ footer .sw input{width:16px;height:16px}
       <button class="btn azul" onclick="depAdd(false)">＋ Agenda</button>
       <button class="btn roxo" id="btnAddPast" onclick="depAdd(true)">＋ Pastor</button>
       <button class="btn" id="btnAddAssoc" onclick="depAdd('assoc')">＋ Associação</button>
-      <button class="btn" onclick="$('depOvl').classList.remove('on')">Concluir</button>
+      <button class="btn" onclick="fechaDeps()">Concluir</button>
     </div>
   </div>
 </div>
@@ -2672,6 +2673,11 @@ function openDeps(){
  if(!canAdmin()){toast('Somente o Admin da igreja gerencia agendas');return}
  renderDeps();$('depOvl').classList.add('on');
 }
+function fechaDeps(){                        // o Concluir só fecha se TODAS as agendas tiverem sigla (18/10)
+ const sem=DEPTS.filter(d=>!String(d.sigla||'').trim());
+ if(sem.length){toast('⚠️ Cadastre a sigla de: '+sem.map(d=>d.n).join(', '));renderDeps();return}
+ $('depOvl').classList.remove('on');
+}
 function renderDeps(){
  const dist=S.role==='admin_dist';
  $('depRows').innerHTML=DEPTS.slice().sort(azNomes).map(d=>{
@@ -2681,7 +2687,7 @@ function renderDeps(){
   <div class="deprow${trv?' trav':''}" style="--c:${d.c}">
     <input type="color" class="dcolor" value="${d.c}" title="Cor da agenda" ${dis} onchange="depColor('${d.id}',this.value)">
     <input type="text" class="dname" value="${escOf(d.n)}" ${dis} onchange="depName('${d.id}',this.value)" title="Nome da agenda">
-    <input type="text" class="dsig" maxlength="6" value="${escOf(d.sigla||'')}" ${dis} onchange="depSigla('${d.id}',this.value)" title="Sigla (aparece na frente da escala, ex: Preg_Altair)" placeholder="sigla">
+    <input type="text" class="dsig${d.sigla?'':' semsig'}" maxlength="6" value="${escOf(d.sigla||'')}" ${dis} onchange="depSigla('${d.id}',this.value)" title="Sigla (obrigatória: aparece na frente da escala, ex: Preg_Altair)" placeholder="${d.sigla?'sigla':'SIGLA OBRIGATÓRIA'}">
     <select class="dtype" ${dis} onchange="depType('${d.id}',this.value)">
       <option value="dep" ${!d.past&&!d.assoc?'selected':''}>Agenda</option>
       <option value="past" ${d.past?'selected':''}>Agenda Pastoral</option>
@@ -2701,11 +2707,16 @@ async function depColor(id,c){
 }
 async function depName(id,n){
  n=n.trim();if(!n)return;const d=D(id);if(!d)return;if(!podeMexer(id))return;
+ // 18/10: cada agenda precisa de um nome diferente (compara sem acento e sem maiúscula)
+ const base=SHARED[id]?CHURCHES.flatMap(c=>DEPTSTORE[c]||[]):DEPTS;
+ const igual=base.find(x=>x.id!==id&&falaNorm(x.n)===falaNorm(n));
+ if(igual){toast('Já existe a agenda "'+igual.n+'" — cada agenda precisa de um nome diferente');renderDeps();return}
  if(sbAtivo()&&!await sbEnvia('atualizar a agenda',()=>SB.from('departments').update({name:n,tooltip:n}).eq('id',id)))return;
  d.n=n;d.full=n;renderSide();renderCal();toast('Nome atualizado ✔ (permissões mantidas)');
 }
 async function depSigla(id,s){
  s=s.trim().replace(/\s+/g,'');const d=D(id);if(!d)return;if(!podeMexer(id))return;
+ if(!s){toast('⚠️ A sigla é obrigatória — digite uma sigla (ex.: REC)');renderDeps();return}   // 18/10: sigla nunca fica vazia
  if(sbAtivo()&&!await sbEnvia('atualizar a agenda',()=>SB.from('departments').update({sigla:s}).eq('id',id)))return;
  d.sigla=s;renderCal();toast('Sigla atualizada ✔');
 }
@@ -2769,6 +2780,7 @@ async function depAdd(tipo){const past=(tipo===true||tipo==='past'),assoc=(tipo=
  if(!DEPTS.some(x=>x.id===id))DEPTS.push(obj);
  S.on.add(id);
  renderDeps();renderSide();renderCal();
+ toast('✔ Agenda criada — dê um nome diferente e cadastre a sigla (obrigatória)');
  setTimeout(()=>{const rows=$('depRows').querySelectorAll('.dname');const last=rows[rows.length-1];if(last){last.focus();last.select()}},60);
 }
 async function depDel(id){
