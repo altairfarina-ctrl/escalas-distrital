@@ -201,6 +201,11 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 #depDelOpts .doptSub{margin:-3px 0 7px 30px}
 #depDelOpts .doptSub select{width:100%;min-height:38px;padding:6px 9px;border-radius:10px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
 #depDelOpts .doptSub select:disabled{opacity:.5;cursor:not-allowed}
+/* mini-cadastro de agenda nova: nome + sigla obrigatórios antes de criar (18/10) */
+#nadOvl .nadlab{display:block;font-weight:800;margin:12px 0 5px}
+#nadOvl .nadlab b{font-weight:600;opacity:.75}
+#nadOvl input[type=text]{width:100%;min-height:40px;padding:8px 11px;border-radius:11px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
+#nadOvl input[type=text]:focus{outline:2px solid var(--blue)}
 .deprow.trav{opacity:.9}
 .deprow.trav input,.deprow.trav select{opacity:.6;cursor:not-allowed}
 .deprow .travico{display:flex;align-items:center;justify-content:center;height:40px;font-size:16px;opacity:.75}
@@ -981,9 +986,9 @@ footer .sw input{width:16px;height:16px}
     <p class="sub">Cadastre agendas da sua igreja, mude nomes e cores. A Agenda Pastoral e a Agenda Associação são do distrito e só o Admin Distrital as altera (o Admin Local só cuida das agendas dele).</p>
     <div id="depRows"></div>
     <div class="evbtns">
-      <button class="btn azul" onclick="depAdd(false)">＋ Agenda</button>
-      <button class="btn roxo" id="btnAddPast" onclick="depAdd(true)">＋ Pastor</button>
-      <button class="btn" id="btnAddAssoc" onclick="depAdd('assoc')">＋ Associação</button>
+      <button class="btn azul" onclick="depNova(false)">＋ Agenda</button>
+      <button class="btn roxo" id="btnAddPast" onclick="depNova(true)">＋ Pastor</button>
+      <button class="btn" id="btnAddAssoc" onclick="depNova('assoc')">＋ Associação</button>
       <button class="btn" onclick="fechaDeps()">Concluir</button>
     </div>
   </div>
@@ -1006,6 +1011,22 @@ footer .sw input{width:16px;height:16px}
     <div class="evbtns">
       <button class="btn azul" onclick="depDelConfirma()">Confirmar</button>
       <button class="btn" onclick="$('depDelOvl').classList.remove('on')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL NOVA AGENDA (18/10): pede NOME + SIGLA antes de criar — nada entra no banco sem sigla ===== -->
+<div class="ovl" id="nadOvl" onclick="if(event.target===this)this.classList.remove('on')">
+  <div class="modal" style="max-width:430px">
+    <h3>Nova agenda</h3>
+    <p class="sub" id="nadSub"></p>
+    <label class="nadlab">Nome da agenda</label>
+    <input type="text" id="nadNome" maxlength="40" placeholder="ex.: Louvor" onkeydown="if(event.key==='Enter')confirmaNovaAgenda()">
+    <label class="nadlab">Sigla <b>(obrigatória — até 6 letras, aparece na frente da escala)</b></label>
+    <input type="text" id="nadSigla" maxlength="6" placeholder="ex.: LOUV" onkeydown="if(event.key==='Enter')confirmaNovaAgenda()">
+    <div class="evbtns">
+      <button class="btn azul" onclick="confirmaNovaAgenda()">Criar agenda</button>
+      <button class="btn" onclick="$('nadOvl').classList.remove('on')">Cancelar</button>
     </div>
   </div>
 </div>
@@ -2706,10 +2727,16 @@ function fechaDeps(){                        // o Concluir só fecha se TODAS as
  const sem=DEPTS.filter(d=>!String(d.sigla||'').trim());
  if(sem.length){toast('⚠️ Cadastre a sigla de: '+sem.map(d=>d.n).join(', '));renderDeps();return}
  $('depOvl').classList.remove('on');
+ DEPNOVAS.clear();renderDeps();              // só AGORA as agendas novas entram na ordem alfabética
 }
 function renderDeps(){
  const dist=S.role==='admin_dist';
- $('depRows').innerHTML=DEPTS.slice().sort(azNomes).map(d=>{
+ let lista=DEPTS.slice().sort(azNomes);
+ if(DEPNOVAS.size){                          // recém-criadas: seguradas na ÚLTIMA linha até o Concluir (18/10)
+  const novas=lista.filter(d=>DEPNOVAS.has(d.id));
+  if(novas.length)lista=lista.filter(d=>!DEPNOVAS.has(d.id)).concat(novas);
+ }
+ $('depRows').innerHTML=lista.map(d=>{
   const trv=!dist&&isSharedDep(d.id);   // agenda do distrito: só o Admin Distrital altera
   const dis=trv?'disabled':'';   // agenda do distrito: só o Admin Distrital altera
   return `
@@ -2786,19 +2813,41 @@ function descompartilharDep(id){
    const ev=EVSTORE[c]; if(ev)for(let k=0;k<ev.length;k++)if(ev[k].dep===id)ev[k]={...ev[k]};
  });
 }
-async function depAdd(tipo){const past=(tipo===true||tipo==='past'),assoc=(tipo==='assoc');
+const DEPNOVAS=new Set();               // agendas criadas nesta sessão: última linha até o Concluir (18/10)
+let DEPADD_TIPO=false;
+function depNova(tipo){                  // ＋ Agenda / ＋ Pastor / ＋ Associação: pede NOME e SIGLA ANTES de criar
+ if((tipo===true||tipo==='past'||tipo==='assoc')&&S.role!=='admin_dist'){toast('Somente o Admin Distrital cria a Agenda Pastoral e a Agenda Associação');return}
+ if(!canAdmin())return;
+ DEPADD_TIPO=tipo;
+ $('nadSub').textContent=(tipo===true||tipo==='past')?'O nome da agenda do distrito (ex.: Pr. Erivando) e a sigla.':(tipo==='assoc')?'O nome da agenda de associação e a sigla.':'Dê um nome diferente e uma sigla — a inclusão só passa com as duas.';
+ $('nadNome').value='';$('nadSigla').value='';
+ $('nadOvl').classList.add('on');
+ setTimeout(()=>{const e=$('nadNome');if(e&&e.focus)e.focus()},60);
+}
+async function confirmaNovaAgenda(){      // inclusão BLOQUEADA sem nome + sigla (18/10)
+ const n=$('nadNome').value.trim(), s=$('nadSigla').value.trim().replace(/\s+/g,'');
+ if(!n){toast('Digite o nome da agenda');return}
+ if(!s){toast('⚠️ A sigla é obrigatória — digite uma sigla (ex.: REC)');return}
+ const igual=DEPTS.find(x=>falaNorm(x.n)===falaNorm(n));
+ if(igual){toast('Já existe a agenda "'+igual.n+'" — cada agenda precisa de um nome diferente');return}
+ $('nadOvl').classList.remove('on');
+ await depAdd(DEPADD_TIPO,n,s);           // cria já com nome e sigla gravados
+}
+async function depAdd(tipo,nomeNovo,siglaNova){const past=(tipo===true||tipo==='past'),assoc=(tipo==='assoc');
  if((past||assoc)&&S.role!=='admin_dist'){toast('Somente o Admin Distrital cria a Agenda Pastoral e a Agenda Associação');return}
  if(!canAdmin())return;
  const id='dep'+Date.now();
  const used=DEPTS.map(d=>d.c.toLowerCase());
  const c=PALETTE.find(x=>!used.includes(x.toLowerCase()))||'#2F8CFF';
- const n=past?'Novo pastor':assoc?'Nova agenda de associação':'Nova agenda';
- const obj={id,n,c,full:past?'Agenda Pastoral – Novo pastor':assoc?'Agenda Associação':n,sigla:'',...(past?{past:true}:{}),...(assoc?{assoc:true}:{})};
+ const n=String(nomeNovo||'').trim()||(past?'Novo pastor':assoc?'Nova agenda de associação':'Nova agenda');
+ const sg=String(siglaNova||'').trim().replace(/\s+/g,'');   // 18/10: pelo mini-cadastro a agenda já nasce com a sigla
+ const full=nomeNovo?(past?'Agenda Pastoral – '+n:assoc?'Agenda Associação – '+n:n):(past?'Agenda Pastoral – Novo pastor':assoc?'Agenda Associação':n);
+ const obj={id,n,c,full,sigla:sg,...(past?{past:true}:{}),...(assoc?{assoc:true}:{})};
  if(sbAtivo()){                          // Etapa 3: grava primeiro (o id é escolhido aqui, não pelo banco)
    const uuid=(past||assoc)?null:sbIgId();
    if(!uuid){toast('⚠️ Escolha uma igreja antes de criar a agenda');return}
    const r=await sbResposta('criar a agenda',()=>SB.from('departments').insert({
-     id:id,key:id,church_id:uuid,name:obj.n,color:obj.c,sigla:'',tooltip:obj.full,
+     id:id,key:id,church_id:uuid,name:obj.n,color:obj.c,sigla:sg,tooltip:obj.full,
      tipo:past?'pastoral':assoc?'associacao':'normal',ordem:++SBORDEM}));
    if(!r)return;
  }
@@ -2807,10 +2856,10 @@ async function depAdd(tipo){const past=(tipo===true||tipo==='past'),assoc=(tipo=
    CHURCHES.forEach(ig=>{if(!DEPTSTORE[ig])DEPTSTORE[ig]=defDepts();if(!DEPTSTORE[ig].some(x=>x.id===id))DEPTSTORE[ig].push(obj)});
  }
  if(!DEPTS.some(x=>x.id===id))DEPTS.push(obj);
- S.on.add(id);
+ S.on.add(id);DEPNOVAS.add(id);
  renderDeps();renderSide();renderCal();
- toast('✔ Agenda criada — dê um nome diferente e cadastre a sigla (obrigatória)');
- setTimeout(()=>{const rows=$('depRows').querySelectorAll('.dname');const last=rows[rows.length-1];if(last){last.focus();last.select()}},60);
+ toast(nomeNovo?`✔ Agenda "${n}" criada`:'✔ Agenda criada — dê um nome diferente e cadastre a sigla (obrigatória)');
+ if(!nomeNovo)setTimeout(()=>{const rows=$('depRows').querySelectorAll('.dname');const last=rows[rows.length-1];if(last){last.focus();last.select()}},60);
 }
 function listasEv(){                          // todos os cadernos de escalas (igreja atual + todas as igrejas)
  const l=[S.EV||[]];

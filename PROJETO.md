@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 34 suítes / 1086 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 34 suítes / 1100 asserções) **zeradas de falhas**.
 
 ---
 
@@ -265,21 +265,27 @@ Site distrital onde administradores e líderes de departamento publicam **escala
       - **Salvar por etapas (fala → Salvar → fala → Salvar):** `salvarEv()` aceita **texto em branco** (o toast lembra "texto ainda em branco" e a pill da célula mostra "(sem texto)"); sem agenda escolhida, grava na agenda editável padrão **avisando** "nenhuma agenda escolhida: foi para X".
       - **Permissão:** segue conferida em `salvarEv()` ("Sem permissão para editar esta agenda") além do aviso dado na hora do ditado.
     - **Fix do erro "Could not find the 'autor_nome' column … schema cache":** `salvarEv()` agora grava em duas passadas — tenta **com** `autor_nome`; se o banco não tem a coluna, grava **sem** ela (`sbErroAutor()` + flag `SB_AUTOR_AUSENTE`), a escala **não se perde** e o toast final lembra a rodar `supabase_autor_nome.sql`. O `sbCarregarTudo()` também liga a flag no fallback do `select`.
-    - **Suíte total: 34 suítes / 1086 asserções, todas verdes.**
+    - **Suíte total: 34 suítes / 1100 asserções, todas verdes.**
     - **Observação:** voz exige contexto seguro — `http://localhost`/`https` (não `file://`) — e permissão de microfone.
 
 13. **Travas no Gerenciar agendas — CONCLUÍDO EM 18/10:**
     - *Pedido do usuário (imagem com duas agendas "ASA"):* impedir nome idêntico e tornar a **sigla obrigatória**, com mensagem quando faltar.
     - **Nome único:** `depName()` compara o novo nome com as outras agendas da igreja **sem acento e sem maiúscula** (via `falaNorm()`) e bloqueia com toast "Já existe a agenda …"; agenda do distrito é comparada em **todas** as igrejas.
     - **Sigla obrigatória:** `depSigla()` não aceita vazio; linhas sem sigla aparecem com **borda vermelha** e placeholder "SIGLA OBRIGATÓRIA"; o **Concluir** (`fechaDeps()`) só fecha se **todas** as agendas tiverem sigla — senão lista o que falta; a criação lembra de nome e sigla.
-    - **Testes:** novo `test_depvalid_body.js` (**38 asserções**) — suíte **34 suítes / 1086 asserções**.
+    - **Testes:** novo `test_depvalid_body.js` (**50 asserções**) — suíte **34 suítes / 1100 asserções**.
 
 14. **Excluir agenda: 3 destinos para as escalas — CONCLUÍDO EM 18/10:**
     - *Pedidos do usuário:* "ao excluir a agenda ASA, não pode remover as escalas lançadas" e "dá as 3 opções: excluir as escalas, mover para outra agenda ou para inativo".
     - **Com escalas:** `depDel()` abre o modal `depDelOvl` com as **3 opções** — **🗄 Guardar na Inativa (padrão)**, **↔ Mover para outra agenda** (seletor, que só liga nessa opção, via `depDelModo()`) e **🗑 Excluir as escalas também** (linha com borda vermelha + `confirm()`); `depDelConfirma()` executa a escolha e **só então** exclui a agenda (`depExclui()`), com aviso do que aconteceu.
     - **Inativa (agenda fictícia):** `depInativa()` localiza/cria a agenda "Inativa" com **`ativa:false`** no banco (offline: id fixo `inativa`) — a leitura já filtra `.eq('ativa',true)`, então ela **nunca aparece em nenhuma lista** (lateral, Gerenciar agendas, select do modal, impressão) e as escalas guardadas ficam **preservadas no banco e invisíveis na tela** (`S.on`/`D(dep)` não as alcançam).
     - **Mover:** reendereça as escalas no **banco** (`department_id`/`distrital`) e em **todos** os cadernos (`listasEv()`/`evsDaAgenda()`) — nunca apaga. **Excluir:** a única opção que perde dados, sempre com confirmação. **Sem escalas:** a agenda sai direto com o confirm simples.
-    - **Testes:** `test_depvalid_body.js` seções 6–9 (**38 asserções**), `test_assoc_body.js` adaptado (**64 asserções**) e `cloud_etapa3_body.js` (+6: cria a Inativa com `ativa:false`, move a escala no banco e confere que ela não recarrega) — suíte **34 suítes / 1086 asserções**.
+    - **Testes:** `test_depvalid_body.js` seções 6–9 (**38 asserções**), `test_assoc_body.js` adaptado (**64 asserções**) e `cloud_etapa3_body.js` (+6: cria a Inativa com `ativa:false`, move a escala no banco e confere que ela não recarrega) — suíte **34 suítes / 1100 asserções**.
+
+15. **Agenda nova: mini-cadastro com NOME + SIGLA e na última linha até o Concluir — CONCLUÍDO EM 18/10:**
+    - *Pedido do usuário:* "ao incluir uma nova agenda ficou gravado uma nova agenda sem sigla; ela precisa ficar na última linha e só depois de concluir que vai em ordem alfabética; bloquear inclusão nova agenda sem sigla".
+    - **Inclusão bloqueada sem sigla:** os botões ＋ Agenda / ＋ Pastor / ＋ Associação agora abrem o mini-cadastro `nadOvl` (NOME + SIGLA, ambos obrigatórios, com as travas de nome único e sigla vazia) — a agenda **só é criada** (`depAdd(tipo,nome,sigla)`, que agora já grava nome e sigla no banco) depois que os dois preenchem; acabou a "Nova agenda" gravada com sigla vazia.
+    - **Última linha até o Concluir:** `DEPNOVAS` segura as agendas criadas na sessão no **fim da lista** (`renderDeps`); o **Concluir** (`fechaDeps()`) limpa o conjunto e elas entram na ordem alfabética.
+    - **Testes:** `test_depvalid_body.js` seções 10–11 (**50 asserções** no total) e `cloud_etapa3_body.js` (+2: nome e sigla gravados no banco) — suíte **34 suítes / 1100 asserções**.
 
 ---
 
@@ -291,7 +297,7 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1086 asserções / 34 suítes
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1100 asserções / 34 suítes
 # (821 do protótipo + 8 de tema + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
@@ -337,7 +343,7 @@ node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_autor_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
 
-# Suíte de 1 só vez (34 suítes | 1086 asserções)
+# Suíte de 1 só vez (34 suítes | 1100 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)
