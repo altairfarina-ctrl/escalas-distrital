@@ -2190,8 +2190,8 @@ function loadPg(){
 }
 function savePg(){try{localStorage.setItem(PGKEY,JSON.stringify(PGSTORE))}catch(e){toast('Não deu para salvar a programação (armazenamento cheio)')}}
 function pgRows(){const c=S.church||'-';
- if(!PGSTORE[c]){ if(sbAtivo())return PGSTORE[c]=[];   // modo Supabase: sem semente de demonstração
-                   PGSTORE[c]=pgSeed();savePg() }      // igreja nova (ou sem dados) recebe a programação
+ if(!PGSTORE[c]){ PGSTORE[c]=pgSeed();                 // 7) igreja sem programação nasce semeada (mesmo na nuvem)
+                   if(!sbAtivo())savePg(); }           // no Supabase a semente vai para o banco só no 1º edit (sbPgPush)
  return PGSTORE[c]}
 function semPermissaoPg(){toast('Somente administradores gerenciam a programação');return false}
 
