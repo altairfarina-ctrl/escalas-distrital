@@ -2590,18 +2590,19 @@ function renderSide(){
    h+=`<button class="${isT?'today':''}" onclick="jump(${d})">${d}</button>`;
  }
  $('mini').innerHTML=h;
- // agendas (grupos com "selecionar todos")
+  // agendas (grupos com "selecionar todos") – cada grupo em ordem alfabética
  let g='';
+ const az=(a,b)=>String(a.n||'').localeCompare(String(b.n||''),'pt-BR',{sensitivity:'base'});
  const gblk=(cls,conteudo)=>`<div class="gblk ${cls}">${conteudo}</div>`;   // 3) grupo embrulhado (só vira caixa no celular)
  if(S.mod==='pastoral'){
-   g+=gblk('gpast sog',gHead('Pastor Distrital')+DEPTS.filter(d=>d.past).map(agRow).join(''));
+   g+=gblk('gpast sog',gHead('Pastor Distrital')+DEPTS.filter(d=>d.past).sort(az).map(agRow).join(''));
  }else if(S.mod==='assoc'){
-   const ac=DEPTS.filter(d=>d.assoc);
+   const ac=DEPTS.filter(d=>d.assoc).sort(az);
    if(ac.length)g+=gblk('gassoc sog',gHead('ANP – Associação')+ac.map(agRow).join(''));
  }else{
-   const ac=DEPTS.filter(d=>d.assoc);
-   g+=gblk('gfiltro',gHead('Filtro Escalas')+DEPTS.filter(d=>!d.past&&!d.assoc).map(agRow).join(''));
-   g+=gblk('gpast',gHead('Agenda Pastoral')+DEPTS.filter(d=>d.past).map(agRow).join(''));
+   const ac=DEPTS.filter(d=>d.assoc).sort(az);
+   g+=gblk('gfiltro',gHead('Filtro Escalas')+DEPTS.filter(d=>!d.past&&!d.assoc).sort(az).map(agRow).join(''));
+   g+=gblk('gpast',gHead('Agenda Pastoral')+DEPTS.filter(d=>d.past).sort(az).map(agRow).join(''));
    if(ac.length)g+=gblk('gassoc',gHead('Agenda Associação')+ac.map(agRow).join(''));
  }
  if(!g)g='<p class="sub">Nenhuma agenda neste módulo. Use o ⚙ Gerenciar agendas para marcar uma agenda como Agenda Pastoral ou Agenda Associação.</p>'
