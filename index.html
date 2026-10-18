@@ -790,8 +790,10 @@ footer .sw input{width:16px;height:16px}
         <div class="grow"></div>
         <button class="btn azul" id="ofNew" onclick="openOf()">＋ Novo oficial</button>
         <button class="btn roxo" id="ofPaste" onclick="openPaste()">📥 Colar do Excel</button>
+        <button class="btn" id="ofImport" onclick="importarPdfClick()">📄 Importar do PDF</button>
         <button class="btn" id="ofAttach" onclick="anexarPdf()">📎 Anexar PDF</button>
         <input type="file" id="ofFile" accept="application/pdf,application/x-pdf" style="display:none" onchange="pdfEscolhido(this)">
+        <input type="file" id="ofImpFile" accept="application/pdf,application/x-pdf" style="display:none" onchange="importarPdfEscolhido(this)">
       </div>
 
       <div class="ofwrap" id="ofWrap"></div>
@@ -1974,6 +1976,7 @@ function renderOf(){
    (q?' · <b>'+rows.length+'</b> resultado(s) para “'+escOf(q)+'”':'');
  $('ofNew').style.display=adm?'':'none';
  $('ofPaste').style.display=adm?'':'none';
+ $('ofImport').style.display=adm?'':'none';
  $('ofAttach').style.display=adm?'':'none';
 
  let h='';
@@ -2129,6 +2132,126 @@ function removerPdf(){
  if(!canAdmin())return semPermissao();
  if(!confirm('Remover o anexo PDF desta igreja?'))return;
  delete OFPDF[S.church];savePdf();renderOf();sbOfPush();toast('Anexo removido ✔');
+}
+
+/* ---- importar a lista de um PDF (pdf.js via CDN, baixado só na 1ª vez) ---- */
+let PDFJS=null,PDFJS_PROMISE=null;
+function pdfJs(){                                  // devolve a Promise da lib
+ if(PDFJS)return Promise.resolve(PDFJS);
+ if(window.pdfjsLib){PDFJS=window.pdfjsLib;return Promise.resolve(PDFJS)}
+ if(!PDFJS_PROMISE)PDFJS_PROMISE=new Promise((ok,erro)=>{
+   const s=document.createElement('script');
+   s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+   s.onload=()=>{ if(!window.pdfjsLib)return erro(new Error('pdf.js não inicializou'));
+     window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+     PDFJS=window.pdfjsLib;ok(PDFJS) };
+   s.onerror=()=>{PDFJS_PROMISE=null;erro(new Error('sem conexão para baixar o leitor de PDF'))};
+   document.head.appendChild(s);
+ });
+ return PDFJS_PROMISE;
+}
+/* Monta as linhas (Departamento · Cargo · Responsável) a partir do texto do pdf.js.
+   pags = [{w,h,itens:[{x,y,t}]}] – y cresce para cima (espaço do PDF).
+   Mesma engenharia do importador original: quebras de linha do depto e do
+   responsável são remendadas, linha repetida sai, contatos (4ª coluna) ficam de fora. */
+function pdfLinhas(pags){
+ const FRA=[0.034,0.227,0.395,0.587];              // colunas do relatório, em fração da largura
+ const CARGOS_PT={                                  // cargos em inglês do relatório -> português (mesma tradução da semente, 06/10)
+   'DISTRICT SECRETARY':'Secretário(a) Distrital','COORDINATING':'Coordenador(a)','EDITING':'Editor(a)'};
+ const out=[]; let depAtual=''; const vistos=new Set(); let anc=null;
+ (pags||[]).forEach(pg=>{
+  const its=(pg&&pg.itens||[]).filter(i=>i&&i.t&&String(i.t).trim());
+  if(!its.length)return;
+  const h=pg.h||842, w=pg.w||595;
+  // linhas = itens com o mesmo y (tolerância de 1pt), de cima para baixo
+  const porY={};
+  its.forEach(i=>{const k=Math.round(i.y/2);(porY[k]=porY[k]||[]).push(i)});
+  const linhas=Object.keys(porY).map(Number).sort((a,b)=>b-a)
+    .map(k=>({y:porY[k][0].y,cells:porY[k].slice().sort((a,b)=>a.x-b.x)}));   // células em ordem de x
+  // as âncoras das colunas vêm da linha de cabeçalho: a 1ª célula de cada coluna
+  if(!anc)for(const l of linhas){
+    if(!l.cells.some(c=>/^departamento$/i.test(String(c.t).trim())))continue;
+    const xs=[]; l.cells.forEach(c=>{const x=Math.round(c.x);if(!xs.length||x-xs[xs.length-1]>8)xs.push(x)});
+    if(xs.length>=3){anc=[xs[0],xs[1],xs[2],xs[3]!=null?xs[3]:xs[2]+(xs[1]-xs[0])];break}
+  }
+  if(!anc)anc=FRA.map(f=>Math.round(w*f));          // sem cabeçalho: frações da largura
+  const bnd=[anc[0],anc[1]-12,anc[2]-12,anc[3]-12]; // fronteira de entrada de cada coluna
+  linhas.forEach(l=>{
+   if(l.y>h*0.93||l.y<h*0.06)return;                // cabeçalho e rodapé da página
+   const cel=['','','','']; let col=0;
+   l.cells.forEach(i=>{                             // classifica e remenda os fragmentos
+    while(col<3&&i.x>=bnd[col+1])col++;
+    const t=String(i.t), s=cel[col];
+    if(!s)cel[col]=t;
+    else{const prev=s.slice(-1);
+      const cortou=/[\p{Ll}\p{Lu}\d]/u.test(prev)&&/^\p{Lu}/u.test(t)&&/\p{Ll}/u.test(t);
+      cel[col]=s+(cortou?' ':'')+t}
+   });
+   const d=cel[0].replace(/\s+/g,' ').trim(), c=cel[1].replace(/\s+/g,' ').trim(), r=cel[2].replace(/\s+/g,' ').trim();
+   const temD=!!d, temC=!!c, temR=!!r;
+   if(temD&&!temC&&!temR&&out.length&&out[out.length-1].d===depAtual){
+     depAtual=(depAtual+' '+d).replace(/\s+/g,' ').trim();out[out.length-1].d=depAtual;return}
+   if(temD)depAtual=d;
+   if(!temC&&temR&&out.length){                      // nome do responsável quebrou linha
+     out[out.length-1].r=(out[out.length-1].r+' '+r).replace(/\s+/g,' ').trim();return}
+   if(!temC)return;
+   const cargo0=c.replace(/\s*,\s*/g,', ').replace(/,\s*$/,'').trim();
+   const cargo=CARGOS_PT[cargo0.toUpperCase()]||cargo0;
+   const nova={d:depAtual,c:cargo,r:r||(out.length?out[out.length-1].r:'')};
+   const chave=nova.d+'\u0001'+nova.c+'\u0001'+nova.r;
+   if(vistos.has(chave))return;                     // linha repetida (relatório desenha 2x)
+   const ult=out[out.length-1];
+   if(ult&&ult.d===nova.d&&ult.c===nova.c&&ult.r===nova.r)return;
+   vistos.add(chave);out.push(nova);
+  });
+ });
+ return out.filter(o=>o.d&&o.c&&o.r&&!(o.c==='Cargo'&&o.r==='Responsável')&&
+   !/Departamento|Data Base|Lista de Oficiais|Jardim Kakimori/i.test(o.d+' '+o.c+' '+o.r));
+}
+function b64pdf(buf){                               // ArrayBuffer -> base64 (em pedaços, p/ arquivo grande)
+ const u=new Uint8Array(buf); let s='';
+ for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+ return btoa(s);
+}
+function importarPdfClick(){                         // abre o seletor de arquivo
+ if(!canAdmin())return semPermissao();
+ $('ofImpFile').value='';$('ofImpFile').click();
+ return true;
+}
+function importarPdfEscolhido(inp){
+ const f=inp.files&&inp.files[0]; inp.value='';
+ if(!f)return false;
+ if(f.type&&f.type.indexOf('pdf')<0){toast('Só aceito arquivo PDF');return false}
+ if(f.size>2*1024*1024){toast('Arquivo grande demais – máximo 2 MB');return false}
+ return importarPdfArquivo(f);                       // assíncrono: avisa o resultado por toast
+}
+async function importarPdfArquivo(f){               // lê o PDF, monta a lista E anexa o arquivo
+ if(!canAdmin())return semPermissao();
+ if(!f)return false;
+ if(f.type&&f.type.indexOf('pdf')<0){toast('Só aceito arquivo PDF');return false}
+ if(f.size>2*1024*1024){toast('Arquivo grande demais – máximo 2 MB');return false}
+ try{
+  const buf=await f.arrayBuffer();
+  const lib=await pdfJs();
+  const doc=await lib.getDocument({data:buf.slice(0)}).promise;   // cópia: o pdf.js consome o buffer
+  const pags=[];
+  for(let p=1;p<=doc.numPages;p++){
+   const pg=await doc.getPage(p), vp=pg.getViewport({scale:1});
+   const tc=await pg.getTextContent();
+   pags.push({w:vp.width,h:vp.height,itens:(tc.items||[])
+     .filter(it=>it&&it.str&&String(it.str).trim())
+     .map(it=>({x:it.transform[4],y:it.transform[5],t:it.str}))});
+  }
+  const linhas=pdfLinhas(pags);
+  if(!linhas.length){toast('Não consegui ler nenhuma linha deste PDF');return false}
+  const atual=OFSTORE[S.church]||[];
+  if(atual.length&&!confirm('Importar '+linhas.length+' oficiais do PDF "'+(f.name||'PDF')+'?"\n\nA lista atual ('+atual.length+' oficiais) será substituída.'))return false;
+  OFSTORE[S.church]=linhas;
+  OFPDF[S.church]={nome:f.name||'oficiais.pdf',dados:'data:application/pdf;base64,'+b64pdf(buf)};
+  saveOf();savePdf();renderOf();sbOfPush();
+  toast(linhas.length+' oficiais importados do PDF ✔ (e anexado)');
+  return linhas.length;
+ }catch(e){toast('Não consegui ler o PDF: '+((e&&e.message)||e));return false}
 }
 
 /* ---------- programação ---------- */
