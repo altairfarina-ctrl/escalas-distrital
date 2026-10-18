@@ -1461,9 +1461,24 @@ let usDepSel=new Set(); // agendas marcadas no formulário (caixas de seleção)
 
 function fillIgrejas(){
  const ig=($('usIgreja'));
- const listIg=(S.role==='admin_local')?[ROLES.admin_local.myChurch]:CHURCHES;
- ig.innerHTML=(S.role==='admin_local'?'':'<option value="*">Todas as igrejas (distrital)</option>')+
+ const soMinha=(S.role==='admin_local');
+ ig.disabled=soMinha;                       // 1) select travado: Admin Local só cadastra na igreja dele
+ const listIg=soMinha?[ROLES.admin_local.myChurch]:CHURCHES;
+ ig.innerHTML=(soMinha?'':'<option value="*">Todas as igrejas (distrital)</option>')+
    listIg.map(c=>`<option>${escOf(c)}</option>`).join('');
+}
+function fillNivel(atual){                  // 1) Admin Local só oferece níveis comuns
+ const s=$('usNivel');
+ const comuns=[['visitante','Membro'],['membro','Membro / Líder']];
+ const adm=[['admin_local','Admin Local'],['admin_dist','Admin Distrital']];
+ // ao editar um admin, a opção do nível ATUAL fica (para exibir) – mas não dá para voltar a ela depois de tirar
+ const opts=(S.role==='admin_local')
+   ? comuns.concat((atual==='admin_local'||atual==='admin_dist')
+       ? [[atual,atual==='admin_dist'?'Admin Distrital':'Admin Local']]:[])
+   : comuns.concat(adm);
+ s.innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
+ s.value=opts.some(o=>o[0]===atual)?atual:'membro';
+ nivelChanged();
 }
 function openUsers(){
  if(!canAdmin()){toast('Somente administradores gerenciam usuários');return}
@@ -1499,7 +1514,7 @@ function nivelChanged(){
 }
 function clearUserForm(){
  $('usNome').value=$('usUser').value=$('usZap').value=$('usSenha').value='';
- $('usNivel').value='membro';nivelChanged();
+ fillNivel(null);                            // 1) opções de nível conforme o papel de quem está cadastrando
  usDepSel=new Set();fillDeps();          // desmarca as caixas
 }
 function cancelUserEdit(){   // sai do modo edição e volta ao modo cadastrar
@@ -1521,7 +1536,7 @@ function editUser(login,ig){
  fillDeps();
  $('usNome').value=u.nome; $('usUser').value=u.user;
  $('usZap').value=u.zap||''; $('usSenha').value=u.senha||'';
- $('usNivel').value=u.nivel; nivelChanged();
+ fillNivel(u.nivel);                         // 1) nível atual exibido (mesmo quando o papel dele não pode mais criar esse nível)
  $('usTitle').textContent='✏️ Alterar usuário';
  $('usSub').textContent='Editando @'+u.user+'. Salve as mudanças ou cancele a edição.';
  $('usSave').innerHTML='💾 Salvar alterações';
@@ -1594,6 +1609,17 @@ async function saveUser(){
  const dados={nome,user,zap:$('usZap').value.trim(),senha:senha||'•••',
    nivel:$('usNivel').value,igreja:$('usIgreja').value,
    dep:[...usDepSel]};
+
+ // 1) trava do Admin Local – validação aqui, não só na interface
+ if(S.role==='admin_local'){
+  if(dados.igreja!==ROLES.admin_local.myChurch){toast('Admin Local cadastra usuários apenas na sua igreja');return}
+  const ehAdm=n=>n==='admin_local'||n==='admin_dist';
+  const alvoAtual=usEdit?USUARIOS.find(x=>x.user===usEdit&&(usEditIg===null||x.igreja===usEditIg)):null;
+  if(ehAdm(dados.nivel)&&(!alvoAtual||alvoAtual.nivel!==dados.nivel)){
+    toast('Admin Local só cadastra Membro ou Membro/Líder');return}
+  if(alvoAtual&&ehAdm(alvoAtual.nivel)&&dados.nivel!==alvoAtual.nivel){
+    toast('Nível de administrador só é alterado pelo Admin Distrital');return}
+ }
 
  if(usEdit){                                   // ---- alterando ----
   const alvo=USUARIOS.find(x=>x.user===usEdit&&(usEditIg===null||x.igreja===usEditIg));
