@@ -933,7 +933,7 @@ footer .sw input{width:16px;height:16px}
     </div>
     <div class="falarow" id="evFala" style="display:none">
       <button class="mic" id="evMic" onclick="falaAlterna()" title="Ditar o texto da escala por voz">🎤 Falar</button>
-      <span class="falahint" id="evFalaHint">dite o texto e diga <b>concluir</b> para salvar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
+      <span class="falahint" id="evFalaHint">dite a data (ex.: <i>19/10</i>), a agenda (ex.: <i>agenda recepção</i>) e o texto · diga <b>concluir</b> para salvar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
     </div>
     <div class="evbtns">
       <button class="btn" onclick="salvarEv()">💾 Salvar</button>
@@ -1046,6 +1046,10 @@ function sbErro(op,e){                                  // avisa quando a grava�
   const m=(e&&e.message)||String(e==null?'':e);
   toast('⚠️ Não deu para '+op+(m?': '+m:''));
 }
+function sbErroAutor(e){                                // banco ainda sem a coluna autor_nome (Pendência 4)
+  return /autor_nome|does not exist|schema cache/i.test(String((e&&e.message)||e||''));
+}
+let SB_AUTOR_AUSENTE=false;                             // lembra que events.autor_nome não existe: grava sem ela
 async function sbEnvia(op,req){                         // true = gravou (ou não há Supabase); false = falhou
   if(!sbAtivo())return true;
   try{
@@ -2974,6 +2978,64 @@ function falaPontos(t){                                      // "vírgula" vira 
   .replace(/\s+ponto\.?$/i,'.')
   .trim();
 }
+const FALA_RE_DATA_NUM=/\b(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?\b/i;
+const FALA_RE_DATA_EXT=/\b(\d{1,2})\s+de\s+([a-zà-ú]{3,10})(?:\s+de\s+(\d{2,4}))?\b/i;
+function falaNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
+function falaClasse(v){                    // "recepção" vira r[eéê]c[cç][eéê]p...: casa com ou sem acento no dito
+ const AC={a:'[aáàâã]',e:'[eéê]',i:'[ií]',o:'[oóôõ]',u:'[uúü]',c:'[cç]',n:'[nñ]'};
+ return String(v).split(/\s+/).filter(Boolean)
+  .map(p=>p.split('').map(ch=>/[a-z]/.test(ch)?(AC[ch]||ch):ch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')).join('\\s+');
+}
+function falaPadroes(nome){                 // regexes que casam "agenda <nome>" (ou o nome que já vem com "agenda")
+ const nn=falaNorm(nome); if(!nn)return [];
+ const alts=[]; [nn, nn.replace(/[^\w\s]/g,' ').replace(/\s+/g,' ').trim()].forEach(v=>{if(v&&alts.indexOf(v)<0)alts.push(v)});
+ const pre='\\bagenda\\s+(?:(?:a|o|as|os|da|de|do|das|dos)\\s+)?';
+ return alts.map(v=>new RegExp(/^agenda\b/.test(v)?'\\b'+falaClasse(v):pre+falaClasse(v)+'\\b','i'));
+}
+function falaData(txt,anoRef){                               // "19/10", "19/10/2026", "19 de outubro" → "AAAA-MM-DD" ou ''
+ const s=String(txt||'');
+ const ano=+anoRef||+(($('evDate').value||'').slice(0,4))||new Date().getFullYear();
+ let m=s.match(FALA_RE_DATA_NUM);
+ if(m){
+  const d=+m[1],a=+m[2]; let an=m[3]?+m[3]:ano; if(an<100)an+=2000;
+  if(d>=1&&d<=31&&a>=1&&a<=12){
+   const dt=new Date(an,a-1,d);
+   if(dt.getFullYear()===an&&dt.getMonth()===a-1&&dt.getDate()===d)return fmt(an,a-1,d);
+  }
+  return '';
+ }
+ m=s.match(FALA_RE_DATA_EXT);
+ if(m){
+  const d=+m[1],a=MESES3.indexOf(falaNorm(m[2]).slice(0,3))+1; let an=m[3]?+m[3]:ano; if(an<100)an+=2000;
+  if(a>=1&&d>=1&&d<=31){
+   const dt=new Date(an,a-1,d);
+   if(dt.getFullYear()===an&&dt.getMonth()===a-1&&dt.getDate()===d)return fmt(an,a-1,d);
+  }
+ }
+ return '';
+}
+function falaAgenda(txt){                                    // "agenda <nome>" dito → objeto do DEPT (ou null)
+ const s=String(txt||''); if(!s)return null;
+ let melhor=null;
+ deptList().forEach(d=>{                                    // só as agendas do módulo aberto (mesma lista do modal)
+  [d.n,d.full].filter(Boolean).forEach(nome=>{
+   falaPadroes(nome).forEach(re=>{
+    if(re.test(s)&&(!melhor||falaNorm(nome).length>melhor._l))melhor={id:d.id,n:d.n,_l:falaNorm(nome).length,re:re};
+   });
+  });
+ });
+ return melhor;
+}
+function falaCampos(txt){                                    // separa data e agenda do que é texto da escala
+ const s=String(txt||'');
+ let resto=s;
+ const data=falaData(resto);
+ if(data)resto=resto.replace(FALA_RE_DATA_NUM,' ').replace(FALA_RE_DATA_EXT,' ');
+ const dep=falaAgenda(resto);
+ if(dep&&dep.re)resto=resto.replace(dep.re,' ');
+ resto=resto.replace(/\s{2,}/g,' ').replace(/^[\s,\-–]+/,'').replace(/\s+([,.])/g,'$1').trim();
+ return {data:data,dep:dep,texto:falaPontos(resto)};
+}
 function falaInicia(){
  if(!falaSuporta()){toast('Este navegador não reconhece voz — digite na mão');return}
  if(FALA_OUVE){falaPara();return}
@@ -2990,7 +3052,18 @@ function falaInicia(){
     if(cmd==='cancelar'){falaPara();closeEv();return}
     if(cmd==='apagar'){FALA_BASE='';$('evTxt').value='';parcial='';continue}
     if(!txt)continue;
-    FALA_BASE+=(FALA_BASE?' ':'')+txt;
+    const campos=falaCampos(txt);              // a voz também entende data e agenda
+    if(campos.data){
+     $('evDate').value=campos.data;
+     toast('Data da escala: '+campos.data.split('-').reverse().join('/'));
+    }
+    if(campos.dep){
+     if(!canEdit(campos.dep.id))toast('🎤 Você não tem permissão para alterar a agenda '+campos.dep.n);
+     else{$('evDep').value=campos.dep.id;atualizaEvDep();toast('Agenda: '+campos.dep.n)}
+    }
+    if(!campos.texto)continue;
+    FALA_BASE+=(FALA_BASE?' ':'')+campos.texto;
+
    } else parcial+=(parcial?' ':'')+txt;
   }
   $('evTxt').value=FALA_BASE+(parcial?((FALA_BASE?' ':'')+parcial):'');
@@ -3021,23 +3094,34 @@ async function salvarEv(){
  if(novoDep&&!canEdit(novoDep)){toast('Sem permissão para editar esta agenda');return}
  if(alvo&&alvo.dep&&!canEdit(alvo.dep)){toast('Sem permissão para editar esta escala');return}
  // ---- Etapa 3: grava no banco ANTES de mexer na tela (o id vem do banco) ----
- let novoId=null;
+ let novoId=null, avisoAutor='';           // se faltar a coluna autor_nome, o aviso vai junto no toast final
  if(sbAtivo()){
   const ig=sbIgId();
   if(!ig){toast('⚠️ Escolha uma igreja antes de salvar a escala');return}
   const dist=isSharedDep(novoDep);
   const autor=(id&&alvo&&alvo.an)?alvo.an:quemLancou();   // 4) mantém o autor original; sem autor (escala antiga), registra quem mexeu
-  if(id){
-   const r=await sbResposta('salvar a escala',()=>SB.from('events')
-     .update({department_id:novoDep,dia:date,texto:txt,distrital:dist,church_id:ig,autor_nome:autor}).eq('id',Number(id)));
-   if(!r)return;
-  }else{
-   const r=await sbResposta('salvar a escala',()=>SB.from('events')
-     .insert({church_id:ig,department_id:novoDep,dia:date,texto:txt,distrital:dist,autor_nome:autor}).select('id').single());
-   if(!r||!r.data)return;
-   novoId=Number(r.data.id);
+   const grava=async(semAutor)=>{                 // tenta COM o autor; se a coluna não existe, grava SEM e avisa
+    const campos={church_id:ig,department_id:novoDep,dia:date,texto:txt,distrital:dist};
+    if(!semAutor)campos.autor_nome=autor;
+    let r=null;
+    try{
+     r=id?await SB.from('events').update(campos).eq('id',Number(id))
+         :await SB.from('events').insert(campos).select('id').single();
+    }catch(e){sbErro('salvar a escala',e);return null}
+    if(r&&r.error){
+     if(!semAutor&&sbErroAutor(r.error)){
+      SB_AUTOR_AUSENTE=true;                         // lembra: da próxima já vai sem a coluna
+      avisoAutor=' — falta a coluna autor_nome no banco: rode o supabase_autor_nome.sql no Supabase (a escala gravou sem o autor)';
+      return grava(true);
+     }
+     sbErro('salvar a escala',r.error);return null;
+    }
+    return r&&r.data?r.data:{};
+   };
+   const res=await grava(SB_AUTOR_AUSENTE);
+   if(res==null)return;
+   if(!id&&res.id!=null)novoId=Number(res.id);
   }
- }
  if(id){const e=alvo;
    const era=isSharedEv(e), agora=isSharedDep(novoDep);
    e.t=txt;e.dep=novoDep;e.d=date;
@@ -3056,7 +3140,7 @@ async function salvarEv(){
   S.on.add(novoDep);
   nota=' — a agenda '+(D(novoDep)?D(novoDep).n:novoDep)+' estava oculta no filtro, liguei para você ver';
  }
- closeEv();renderSide();renderCal();toast('Escala salva ✔'+nota);
+ closeEv();renderSide();renderCal();toast('Escala salva ✔'+nota+avisoAutor);
 }
 async function excluirEv(){
  const id=$('evOvl').dataset.id;
@@ -3139,8 +3223,10 @@ async function sbSair(){
 async function sbCarregarTudo(){
  const selEvents=async()=>{                       // 4) com autor; se o banco ainda não tem a coluna, cai sem ela
   let r=await SB.from('events').select('id,church_id,department_id,dia,texto,distrital,autor_nome');
-  if(r.error&&/autor_nome|does not exist|schema cache/i.test(String(r.error.message||'')))
+  if(r.error&&sbErroAutor(r.error)){
+    SB_AUTOR_AUSENTE=true;                       // lembra: a gravação também vai sem a coluna
     r=await SB.from('events').select('id,church_id,department_id,dia,texto,distrital');
+  }
   return r;
  };
  const [ri,rd,ru,re,ro,rp]=await Promise.all([

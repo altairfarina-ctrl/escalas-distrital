@@ -104,5 +104,25 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   "vírgula" → `,`, "ponto" no fim → `.`.
 - Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
   está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
-- Teste `test_fala_body.js` (45 asserções, `SpeechRecognition` falso) — suíte total
-  **33 suítes / 959 asserções** zerada de falhas.
+- Teste `test_fala_body.js` (75 asserções, `SpeechRecognition` falso) — suíte total
+  **33 suítes / 997 asserções** zerada de falhas.
+
+### Voz nos 3 campos da escala + aviso de permissão (e fix do salvamento sem `autor_nome`)
+
+**Concluído:** 18/10/2026 · *(pedido em conversa)*
+
+- **3 campos por voz:** os resultados finais passam por `falaCampos()`, que separa
+  **Data** (`19/10`, `19/10/2027`, `7 de outubro [de 2026]`, com validação de data real),
+  **Agenda** (só com a palavra "agenda" antes do nome — `agenda recepção`, `agenda da
+  limpeza`; sem acento/caixa; nome no meio do texto não vira agenda) e o **Texto** restante.
+  Ex.: ditado "19/10 agenda recepção é Altair Farina" → Data + Agenda + "é Altair Farina".
+- **Permissão:** se a agenda dita existe mas o usuário não pode editá-la, o campo **não
+  muda** e aparece "🎤 Você não tem permissão para alterar a agenda X"; o resto do dito
+  segue como texto.
+- **Fix (erro reportado pelo usuário):** "Could not find the 'autor_nome' column of
+  'events' in the schema cache" **não é falta de publicação** — a coluna não existe no
+  banco. `salvarEv()` agora tenta com `autor_nome` e, se o banco recusar, grava **sem** a
+  coluna (flag `SB_AUTOR_AUSENTE`), sem perder a escala, e o toast final lembra a rodar
+  `supabase_autor_nome.sql`. O `select` de carga já tinha o mesmo fallback.
+- Testes: `test_fala_body.js` (75) + `cloud_autor_body.js` (21, inclui o insert/update sem
+  a coluna) — suíte **33 suítes / 997 asserções** zerada de falhas.
