@@ -933,7 +933,7 @@ footer .sw input{width:16px;height:16px}
     </div>
     <div class="falarow" id="evFala" style="display:none">
       <button class="mic" id="evMic" onclick="falaAlterna()" title="Ditar o texto da escala por voz">🎤 Falar</button>
-      <span class="falahint" id="evFalaHint">dite a data (ex.: <i>19/10</i>), a agenda (ex.: <i>agenda recepção</i>) e o texto · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
+      <span class="falahint" id="evFalaHint">dite a data (ex.: <i>19/10</i>), a agenda (ex.: <i>agenda recepção</i> ou só o nome, ex.: <i>pregadores</i>) e o texto · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
     </div>
     <div class="evbtns">
       <button class="btn" onclick="salvarEv()">💾 Salvar</button>
@@ -2868,11 +2868,12 @@ function renderCal(){
    let pills=list.map(e=>{
      const d=D(e.dep);
      if(!d)return '';
+     const tt=e.t||'(sem texto)';                       // escala salva aos poucos ainda sem texto
      const pre=multi&&d.sigla?d.sigla+'_':'';
      const ed=canEdit(e.dep);
      return `<button class="pill" style="--c:${d.c};background:${d.c}" ${ed?'draggable="true"':''}`+
        ` ondragstart="dragStart(event,${e.id})" ondragend="dragEnd(event)"`+
-       ` onclick="event.stopPropagation();verEv(${e.id})" title="${escOf((d.full?d.full+' · ':'')+e.t+(e.an?' — lançada por '+e.an:''))}">${escOf(pre+e.t)}</button>`;
+       ` onclick="event.stopPropagation();verEv(${e.id})" title="${escOf((d.full?d.full+' · ':'')+tt+(e.an?' — lançada por '+e.an:''))}">${escOf(pre+tt)}</button>`;
    }).join('');
    g+=`<div class="cell${cls}${sm}${off?' off':''}" data-d="${key}"`+
       ` ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropEv(event)"`+
@@ -2909,15 +2910,17 @@ function openEv(id,date,ro){
  const e=id?S.EV.find(x=>x.id===id):null;
  // "ver" mostra a agenda DA PRÓPRIA escala; "editar/nova" só as agendas que ele edita
  const opts=(ro&&e)?[D(e.dep)].filter(Boolean):deptList().filter(d=>canEdit(d.id));
- $('evDep').innerHTML=opts.map(d=>`<option value="${d.id}" ${e&&e.dep===d.id?'selected':''}>${escOf(d.n)}</option>`).join('');
+ // nova escala nasce em BRANCO (data, agenda e texto) — a voz ou o preenchimento manual é que escolhem
+ $('evDep').innerHTML=(!ro&&!e?'<option value="">— escolher agenda —</option>':'')+
+   opts.map(d=>`<option value="${d.id}" ${e&&e.dep===d.id?'selected':''}>${escOf(d.n)}</option>`).join('');
  $('evDep').disabled=!!ro;
- const alvoDep=(e&&e.dep)?e.dep:depPadrao(opts);
- if(alvoDep)$('evDep').value=alvoDep;      // no navegador já vem marcado; aqui garante o valor
+ const alvoDep=e?(e.dep||depPadrao(opts)):'';
+ $('evDep').value=alvoDep;                  // em nova fica '' (a opção em branco)
  const [y,m,d]=date.split('-');
  $('evSub').textContent=`${+d} de ${MESES[+m-1]} de ${y}`+(ro?' · somente visualização':'')+(e&&e.an?' · lançada por '+e.an:'');   // 4) autor da escala
  $('evTxt').value=e?e.t:'';
  $('evTxt').readOnly=!!ro;
- $('evDate').value=date;
+ $('evDate').value=e?date:'';               // em nova a data também vem vazia (fica a data clicada salva no dataset)
  $('evDate').disabled=!!ro;
  $('evDate').style.opacity=ro?.5:1;
  $('evDel').style.display=(e&&!ro)?'':'none';
@@ -3026,14 +3029,31 @@ function falaData(txt,anoRef){                               // "19/10", "19/10/
  }
  return '';
 }
-function falaAgenda(txt){                                    // "agenda <nome>" dito → objeto do DEPT (ou null)
+function falaAgenda(txt){                                    // "agenda <nome>" OU o nome dito sozinho → objeto do DEPT (ou null)
  const s=String(txt||''); if(!s)return null;
+ const ns=falaNorm(s).replace(/[.!?,;:]+$/,'');              // dito sem pontuação final
  let melhor=null;
  deptList().forEach(d=>{                                    // só as agendas do módulo aberto (mesma lista do modal)
   [d.n,d.full].filter(Boolean).forEach(nome=>{
+   const nn=falaNorm(nome);
+   if(ns===nn){                                             // o dito É o nome da agenda ("pregadores", "limpeza")
+    if(!melhor||!melhor._ex)melhor={id:d.id,n:d.n,_l:nn.length,re:new RegExp('\\b'+falaClasse(nome)+'\\b','i'),_ex:true};
+    return;
+   }
    falaPadroes(nome).forEach(re=>{
-    if(re.test(s)&&(!melhor||falaNorm(nome).length>melhor._l))melhor={id:d.id,n:d.n,_l:falaNorm(nome).length,re:re};
+    if(re.test(s)&&(!melhor||(!melhor._ex&&falaNorm(nome).length>melhor._l)))melhor={id:d.id,n:d.n,_l:nn.length,re:re};
    });
+  });
+ });
+ return melhor;
+}
+function falaAgendaInicio(txt){                              // com a data no dito, o nome logo no INÍCIO vira agenda
+ const s=String(txt||'').trim(); if(!s)return null;
+ let melhor=null;
+ deptList().forEach(d=>{
+  [d.n,d.full].filter(Boolean).forEach(nome=>{
+   const re=new RegExp('^\\s*'+falaClasse(nome)+'\\s+','i');  // precisa sobrar texto depois ("pregadores Altair")
+   if(re.test(s)&&(!melhor||falaNorm(nome).length>melhor._l))melhor={id:d.id,n:d.n,_l:falaNorm(nome).length,re:re};
   });
  });
  return melhor;
@@ -3043,7 +3063,8 @@ function falaCampos(txt){                                    // separa data e ag
  let resto=s;
  const data=falaData(resto);
  if(data)resto=resto.replace(FALA_RE_DATA_NUM,' ').replace(FALA_RE_DATA_EXT,' ');
- const dep=falaAgenda(resto);
+ let dep=falaAgenda(resto);
+ if(!dep&&data)dep=falaAgendaInicio(resto);              // "24/10 pregadores Altair" → agenda Pregadores
  if(dep&&dep.re)resto=resto.replace(dep.re,' ');
  resto=resto.replace(/\s{2,}/g,' ').replace(/^[\s,\-–]+/,'').replace(/\s+([,.])/g,'$1').trim();
  return {data:data,dep:dep,texto:falaPontos(resto)};
@@ -3055,7 +3076,7 @@ function falaInicia(){
  FALA=new SR(); FALA.lang='pt-BR'; FALA.continuous=true; FALA.interimResults=true;
  FALA_BASE=$('evTxt').value.trim(); FALA_PEND='';
  FALA.onresult=(ev)=>{
-  let parcial='';
+  let parcial='', posSalvar=false;
   for(let i=ev.resultIndex;i<ev.results.length;i++){
    const r=ev.results[i], txt=falaPontos(String(r[0]&&r[0].transcript||'').trim());
    if(r.isFinal){
@@ -3077,11 +3098,12 @@ function falaInicia(){
      else{$('evDep').value=campos.dep.id;atualizaEvDep();toast('Agenda: '+campos.dep.n)}
     }
     if(campos.texto)FALA_BASE+=(FALA_BASE?' ':'')+campos.texto;
-    if(act.acao==='concluir'){falaPara();salvarEv();return}   // grava DEPOIS de aplicar data/agenda do dito
+    if(act.acao==='concluir')posSalvar=true;      // grava DEPOIS de escrever o campo (ver logo abaixo)
 
    } else parcial+=(parcial?' ':'')+txt;
   }
   $('evTxt').value=FALA_BASE+(parcial?((FALA_BASE?' ':'')+parcial):'');
+  if(posSalvar){falaPara();salvarEv();return}      // só agora o campo tem o texto processado
  };
  FALA.onerror=(e)=>{                                        // microfone bloqueado: para e avisa
   if(e&&(e.error==='not-allowed'||e.error==='service-not-allowed')){falaPara();toast('Microfone bloqueado — permita o acesso no navegador')}
@@ -3101,13 +3123,18 @@ function falaAlterna(){ if(FALA_OUVE)falaPara(); else falaInicia() }
 function closeEv(){falaPara();$('evOvl').classList.remove('on')}
 async function salvarEv(){
  const txt=$('evTxt').value.trim();
- if(!txt){toast('Digite o texto da escala');return}
  const id=$('evOvl').dataset.id;
  const date=$('evDate').value||$('evOvl').dataset.date;
  // 6a: guarda de permissão (a tela já só oferece agendas editáveis, mas a função não pode aceitar o resto)
- const novoDep=$('evDep').value, alvo=id?S.EV.find(x=>x.id==id):null;
- if(novoDep&&!canEdit(novoDep)){toast('Sem permissão para editar esta agenda');return}
+ const escolh=$('evDep').value;                       // escala nasce com agenda em branco (pode salvar aos poucos)
+ const novoDep=escolh||depPadrao(deptList().filter(d=>canEdit(d.id)));
+ const alvo=id?S.EV.find(x=>x.id==id):null;
+ if(!novoDep){toast('Escolha a agenda da escala antes de salvar');return}
+ if(escolh&&!canEdit(escolh)){toast('Sem permissão para editar esta agenda');return}
  if(alvo&&alvo.dep&&!canEdit(alvo.dep)){toast('Sem permissão para editar esta escala');return}
+ let lembrete='';                                    // o que ficou em branco neste salvamento (salvar por etapas)
+ if(!escolh)lembrete=' — nenhuma agenda escolhida: foi para '+(D(novoDep)?D(novoDep).n:novoDep);
+ if(!txt)lembrete+=(lembrete?'; ':' — ')+'texto ainda em branco';
  // ---- Etapa 3: grava no banco ANTES de mexer na tela (o id vem do banco) ----
  let novoId=null, avisoAutor='';           // se faltar a coluna autor_nome, o aviso vai junto no toast final
  if(sbAtivo()){
@@ -3155,7 +3182,7 @@ async function salvarEv(){
   S.on.add(novoDep);
   nota=' — a agenda '+(D(novoDep)?D(novoDep).n:novoDep)+' estava oculta no filtro, liguei para você ver';
  }
- closeEv();renderSide();renderCal();toast('Escala salva ✔'+nota+avisoAutor);
+ closeEv();renderSide();renderCal();toast('Escala salva ✔'+lembrete+nota+avisoAutor);
 }
 async function excluirEv(){
  const id=$('evOvl').dataset.id;

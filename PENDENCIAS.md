@@ -5,7 +5,27 @@
 
 ---
 
-## Nenhuma pendência aberta
+## 1. Ordem alfabética "das demais igrejas" — esclarecer o lugar
+
+**Registrado em:** 18/10/2026 · **Status:** aguardando esclarecimento
+
+- O usuário avisou que "as escalas das demais igrejas ainda não estão na ordem
+  alfabética" com a imagem do **Filtro Escalas** (que já está ordenado — commit
+  `46c4c5e`).
+- **Dúvida:** qual outro lugar ele quer ordenado — as escalas (pills) dentro de cada
+  dia do calendário, a lista de igrejas do seletor ⛪ do topo, o select de Agenda do
+  modal, ou o filtro ao trocar de igreja? (A pergunta foi feita e ainda sem resposta.)
+
+## 2. Excluir escala e manter a digitação anterior — esclarecer o que some
+
+**Registrado em:** 18/10/2026 · **Status:** aguardando esclarecimento
+
+- O usuário relatou: "se excluir uma escala está sumindo os lançamentos para tal
+  escala; precisaria manter a digitação feita anteriormente à exclusão".
+- **Dúvida:** é o texto digitado no modal (sem salvar) que some ao clicar 🗑, o texto
+  da escala excluída que deveria vir pré-preenchido na próxima, ou outras escalas do
+  mesmo dia que estavam sumindo junto (bug)? (A pergunta foi feita e ainda sem
+  resposta.)
 
 Todos os itens combinados até 18/10/2026 foram implementados, testados
 (suíte completa zerada de falhas) e **commitados localmente** (nada foi
@@ -105,7 +125,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
 - Escuta contínua em pt-BR com reinício automático (`onend`), aviso quando o microfone
   está bloqueado; fechar o modal (✕/ESC) ou abrir outro campo para a escuta.
 - Teste `test_fala_body.js` (75 asserções, `SpeechRecognition` falso) — suíte total
-  **33 suítes / 1016 asserções** zerada de falhas.
+  **33 suítes / 1030 asserções** zerada de falhas.
 
 ### Voz nos 3 campos da escala + aviso de permissão (e fix do salvamento sem `autor_nome`)
 
@@ -125,7 +145,7 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   coluna (flag `SB_AUTOR_AUSENTE`), sem perder a escala, e o toast final lembra a rodar
   `supabase_autor_nome.sql`. O `select` de carga já tinha o mesmo fallback.
 - Testes: `test_fala_body.js` (75) + `cloud_autor_body.js` (21, inclui o insert/update sem
-  a coluna) — suíte **33 suítes / 1016 asserções** zerada de falhas.
+  a coluna) — suíte **33 suítes / 1030 asserções** zerada de falhas.
 
 ### Voz v3: "salvar" em qualquer ponto, "concluir" excluída e agenda em fins separados
 
@@ -140,5 +160,29 @@ empurrado para o Vercel — antes de qualquer `git push`, perguntar).
   resultados finais separados (por isso "agenda diaconato" não trocava); `FALA_RE_PEND`
   segura o dito que termina em "agenda" [artigo] e junta com o próximo final.
 - Dica da linha do microfone e o rótulo do botão agora falam **"salvar"**.
-- Teste `test_fala_body.js` (**94 asserções**) — suíte **33 suítes / 1016 asserções**
+- Teste `test_fala_body.js` (**106 asserções**) — suíte **33 suítes / 1030 asserções**
   zerada de falhas.
+
+### Voz v4 + nova escala em branco (pedido do usuário após teste real)
+
+**Concluído:** 18/10/2026 · *(pedido em conversa)*
+
+- **Nova escala nasce em branco:** data, agenda (opção "— escolher agenda —") e texto
+  vazios; o título fica só "Nova escala" e a faixa "a escala vai para…" aparece só
+  quando uma agenda é escolhida (select ou voz) — antes já abria numa agenda padrão.
+- **Nome da agenda dito sem a palavra "agenda":** `falaAgenda()` casa o dito que é
+  exatamente o nome (`pregadores`, `Limpeza.`) e, com **data no dito**, o nome logo
+  no início do resto também vira agenda (`falaAgendaInicio()`): "24/10 pregadores
+  Altair" → **Pregadores** + texto "Altair". Sem data, "Louvor – Celebração 1"
+  segue sendo texto.
+- **Fix (relato do usuário):** "24/10 pregadores salvar" **não salvava na agenda
+  Pregadores** — além da regra acima, o texto processado agora chega ao campo
+  **antes** de `salvarEv()` (flag `posSalvar`), senão o dito de ponta a ponta se
+  perdia e o salvamento falhava com "Digite o texto da escala".
+- **Salvar por etapas (fala → 💾 → fala → 💾):** `salvarEv()` aceita texto em branco
+  (toast lembra "texto ainda em branco"; a pill da célula mostra "(sem texto)") e,
+  sem agenda escolhida, grava na agenda editável padrão **avisando** no toast.
+- **Permissão no salvamento:** `salvarEv()` continua barrando agenda que o usuário
+  não edita (além do aviso na hora da fala).
+- Teste `test_fala_body.js` (**106**) + `test_lider_body.js` (54 → 56) — suíte
+  **33 suítes / 1030 asserções** zerada de falhas.
