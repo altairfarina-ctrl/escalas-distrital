@@ -5,22 +5,21 @@
 
 ---
 
-## 1. Excluir escala e manter a digitação anterior — esclarecer o que some
+## 1. Excluir escala e manter a digitação anterior — **RESOLVIDA (sem pendência)**
 
-**Registrado em:** 18/10/2026 · **Status:** aguardando esclarecimento
+**Registrado em:** 18/10/2026 · **Encerrado:** 18/10/2026
 
-- O usuário relatou: "se excluir uma escala está sumindo os lançamentos para tal
+- Relato original: "se excluir uma escala está sumindo os lançamentos para tal
   escala; precisaria manter a digitação feita anteriormente à exclusão".
-- **Dúvida:** é o texto digitado no modal (sem salvar) que some ao clicar 🗑, o texto
-  da escala excluída que deveria vir pré-preenchido na próxima, ou outras escalas do
-  mesmo dia que estavam sumindo junto (bug)? (A pergunta foi feita e ainda sem
-  resposta.)
-- *Obs.: a outra dúvida do dia — ordem alfabética "das demais igrejas" — foi
-  resolvida em 18/10 (ver Concluídas).*
+- **Resposta do usuário (18/10):** *"nada de pendência, pois agora, ao excluir uma
+  agenda, vão 3 opções: mover, ir para Inativa ou excluir escalas"* — ou seja, a
+  dúvida de "o que some" ficou sem objeto: a exclusão deixou de ser em cascata
+  silenciosa. Ver "Excluir agenda: 3 destinos para as escalas" na seção
+  Concluídas: **🗄 Guardar na Inativa** (padrão), **↔ Mover para outra agenda**
+  e **🗑 Excluir as escalas** (com confirmação) — a agenda só é excluída depois
+  da escolha e, sem escalas, exclui direto.
 
-Todos os itens combinados até 18/10/2026 foram implementados, testados
-(suíte completa zerada de falhas) e **commitados localmente** (nada foi
-empurrado para o Vercel — antes de qualquer `git push`, perguntar).
+**Nenhuma pendência em aberto.**
 
 ---
 

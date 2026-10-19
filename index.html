@@ -113,13 +113,20 @@ body.topbarOculta .topbar{transform:translateY(-101%)}
 .badge b{color:var(--ink)}
 
 /* ===== caixas de seleção: agendas que o líder lidera ===== */
-.depck{max-height:176px;overflow:auto;border:1px solid var(--border-2);border-radius:12px;background:var(--field);padding:5px}
-.ckrow{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;cursor:pointer;
- font:600 14px var(--f-body);color:var(--ink)}
-.ckrow:hover{background:var(--chip)}
-.ckrow input{width:17px;height:17px;accent-color:var(--blue);cursor:pointer;flex:0 0 auto}
-.ckrow .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
-.ckrow .vazio{color:var(--dim);font-weight:600;font-size:13px}
+.depck{max-height:176px;overflow:auto;border:1px solid var(--border-2);border-radius:12px;background:var(--field);padding:3px;
+ display:grid;grid-template-columns:1fr 1fr;gap:1px 6px;
+ grid-auto-flow:column;grid-template-rows:repeat(var(--linhas,auto),min-content)}
+ /* ^ preenche POR COLUNA: a lista alfabética desce toda a 1ª coluna e só então vai para a 2ª
+    (--linhas = nº de linhas, calculado no fillDeps conforme a quantidade de agendas) */
+#usDep .ckrow{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:8px;cursor:pointer;
+ font:600 13px/1.25 var(--f-body);color:var(--ink);min-width:0;text-transform:none;letter-spacing:0;margin:0}
+/* ^ especificidade maior que ".modal .f label" (caixa alta azul) — sem isso a linha quebrava e a caixa ficava gigante */
+#usDep .ckrow:hover{background:var(--chip)}
+#usDep .ckrow input{width:15px;height:15px;margin:0;accent-color:var(--blue);cursor:pointer;flex:0 0 auto}
+#usDep .ckrow .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+#usDep .ckrow span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}  /* nome longo não empurra a caixa */
+#usDep .ckrow.vazio{grid-template-columns:1fr;color:var(--dim);font-weight:600;font-size:12.5px}
+@media (max-width:520px){#usDep{grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none}}   /* celular: uma coluna, ordem normal */
 
 /* ===== modal da escala: aviso de em qual agenda ela vai cair ===== */
 .evhint{margin:-4px 0 10px;padding:9px 11px;border-radius:11px;font:600 13px/1.5 var(--f-body);color:var(--ink);
@@ -203,15 +210,37 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 #depDelOpts .doptSub select:disabled{opacity:.5;cursor:not-allowed}
 /* mini-cadastros (nova agenda e redefinir senha): campos obrigatórios (18/10) */
 #nadOvl .nadlab,#scOvl .nadlab{display:block;font-weight:800;margin:12px 0 5px}
+#nadOvl select,#nadOvl input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#fff;font-size:15px;box-sizing:border-box}
 #nadOvl .nadlab b,#scOvl .nadlab b{font-weight:600;opacity:.75}
 #nadOvl input[type=text],#scOvl input[type=text]{width:100%;min-height:40px;padding:8px 11px;border-radius:11px;border:1px solid var(--border-2);background:var(--field);color:var(--ink);font:inherit}
 #nadOvl input[type=text]:focus,#scOvl input[type=text]:focus{outline:2px solid var(--blue)}
+/* 18/10: escolha do tipo de agenda (3 cartões de rádio no topo do modal) */
+#nadOvl .nadtipos{display:grid;gap:7px}
+#nadOvl .nadtipo{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;border:1.5px solid var(--border-2);background:var(--field);cursor:pointer}
+#nadOvl .nadtipo:has(input:checked){border-color:var(--blue);background:rgba(47,140,255,.14)}
+#nadOvl .nadtipo input{accent-color:var(--blue);margin:0}
+#nadOvl .nadtipo span{display:flex;flex-direction:column}
+#nadOvl .nadtipo b{font-size:14.5px}
+#nadOvl .nadtipo i{font-style:normal;font-size:12px;opacity:.7}
+#nadOvl .nadtipo.blq{opacity:.45;cursor:not-allowed}
 .deprow.trav{opacity:.9}
 .deprow.trav input,.deprow.trav select{opacity:.6;cursor:not-allowed}
 .deprow .travico{display:flex;align-items:center;justify-content:center;height:40px;font-size:16px;opacity:.75}
 .delmini{width:40px;height:40px;border-radius:11px;border:1.5px solid rgba(255,92,92,.5);background:rgba(255,92,92,.1);
  color:var(--red);font-size:15px;cursor:pointer}
 .delmini:hover{background:rgba(255,92,92,.28)}
+/* celular: a linha de 5 colunas fixas (342px + gaps) não cabe nos ~360px do modal —
+   vira 2 linhas: cor · NOME · 🗑 em cima, SIGLA · TIPO embaixo (mesma ordem de leitura) */
+@media (max-width:520px){
+ .deprow{grid-template-columns:44px 1fr 96px 40px;
+   grid-template-areas:"cor nome nome del" "sig sig tipo tipo"}
+ .deprow .dcolor{grid-area:cor}
+ .deprow .dname{grid-area:nome;min-width:0}
+ .deprow .dsig{grid-area:sig;min-width:0}
+ .deprow .dtype{grid-area:tipo;min-width:0}
+ .deprow .delmini,.deprow .travico{grid-area:del}
+ .deprow .dtype{font-size:13px}          /* "Agenda Associação" cabe no select */
+}
 .me{margin-top:16px;padding:11px 12px;border-radius:14px;border:1.5px solid var(--border);background:rgba(47,140,255,.07)}
 /* lista de usuários (modal admin) */
 .urow{padding:9px 11px;border:1px solid var(--border);border-radius:12px;background:rgba(47,140,255,.06);margin-bottom:7px;font:600 14px var(--f-body);color:var(--ink)}
@@ -226,6 +255,14 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
   background:var(--green);padding:2px 7px;border-radius:999px;margin-left:7px;vertical-align:middle}
 .chrow .btn{flex:none}
 .chrow .utag{float:none;display:inline-block;margin-left:7px;vertical-align:middle}
+/* celular: os 3 botões (✏️🔑🗑) somam mais que a largura e espremiam .chnm até largura 0
+   (texto cortado + card vazio e altíssimo) — o nome passa para a própria linha e os
+   botões podem quebrar se ainda não couberem */
+@media (max-width:520px){
+ .urow.chrow{flex-wrap:wrap;row-gap:9px}
+ .chrow .chnm{flex:1 1 100%;order:-1;overflow:visible;white-space:normal}
+ .chrow .btn{flex:0 1 auto}
+}
 .btn.del{border-color:var(--red);color:#FF9A9A;background:rgba(255,92,92,.1)}
 .btn.del:hover{background:rgba(255,92,92,.26)}
 .me .who{font:700 14.5px var(--f-display)}
@@ -321,6 +358,9 @@ body.hidesmall .wdays,body.hidesmall .grid{grid-template-columns:1.22fr 1.22fr 1
 /* ===== overlays / modal ===== */
 .ovl{display:none;position:fixed;inset:0;background:var(--overlay);z-index:60;padding:24px;overflow:auto;backdrop-filter:blur(6px)}
 .ovl.on{display:block}
+/* modais que abrem POR CIMA de outro modal (senão ficam escondidos atrás: 🔑 Senha,
+   nova agenda e excluir agenda vêm da lista que já está dentro de um overlay) */
+#scOvl,#nadOvl,#depDelOvl{z-index:70}
 .modal{max-width:520px;margin:8vh auto;border:2px solid var(--purple);border-radius:26px;background:var(--panel);
  padding:24px;box-shadow:0 0 46px rgba(139,92,246,.45)}
 .modal h3{font:800 24px var(--f-display);margin:0 0 4px;color:var(--purple)}
@@ -339,6 +379,9 @@ body.hidesmall .wdays,body.hidesmall .grid{grid-template-columns:1.22fr 1.22fr 1
 .falarow .mic.ouvindo{border-color:var(--red);background:rgba(255,92,92,.14);animation:falaPulsa 1.2s infinite}
 @keyframes falaPulsa{0%,100%{box-shadow:0 0 0 0 rgba(255,92,92,.5)}50%{box-shadow:0 0 0 7px rgba(255,92,92,0)}}
 .falahint{font:600 12px/1.5 var(--f-body);color:var(--dim)}
+.semfala{margin-top:10px;padding:9px 12px;border-radius:11px;border:1px dashed var(--border-2);
+ background:rgba(255,138,26,.08);font:600 12.5px/1.55 var(--f-body);color:var(--muted)}
+.semfala b{color:var(--orange)}
 .close{float:right;cursor:pointer;border:2px solid var(--chip-b);background:transparent;color:var(--ink);
  border-radius:999px;width:40px;height:40px;font-size:17px}
 .close:hover{border-color:var(--ink)}
@@ -951,6 +994,8 @@ footer .sw input{width:16px;height:16px}
       <button class="mic" id="evMic" onclick="falaAlterna()" title="Ditar o texto da escala por voz">🎤 Falar</button>
       <span class="falahint" id="evFalaHint">dite só o <b>texto</b> da escala (data e agenda já vêm preenchidas) · diga <b>salvar</b> para gravar, <b>apagar</b> para recomeçar ou <b>cancelar</b> para fechar</span>
     </div>
+    <!-- aviso quando o navegador NÃO tem Web Speech API (ex.: Chrome no iPhone) — em vez de sumir em silêncio -->
+    <div class="semfala" id="evSemFala" style="display:none">🎤 <b>Ditado por voz indisponível neste navegador.</b> Abra no <b>Safari</b> do iPhone (iOS 14.5+) ou no Chrome/Edge do computador — no Chrome do iPhone a Apple não libera o reconhecimento de voz. Por aqui, digite o texto.</div>
     <div class="evbtns">
       <button class="btn" onclick="salvarEv()">💾 Salvar</button>
       <button class="btn roxo" id="evDel" style="display:none" onclick="excluirEv()">🗑 Excluir</button>
@@ -1020,12 +1065,19 @@ footer .sw input{width:16px;height:16px}
   <div class="modal" style="max-width:430px">
     <h3>Nova agenda</h3>
     <p class="sub" id="nadSub"></p>
+    <!-- 18/10: primeiro pergunta o TIPO da agenda (igreja · pastoral · associação) -->
+    <label class="nadlab">Que tipo de agenda você vai cadastrar?</label>
+    <div class="nadtipos" id="nadTipos">
+      <label class="nadtipo"><input type="radio" name="nadTipoRad" value="dep" checked onchange="nadTipoUpd()"><span><b>Agenda</b><i>escalas da igreja (ex.: Louvor)</i></span></label>
+      <label class="nadtipo"><input type="radio" name="nadTipoRad" value="past" onchange="nadTipoUpd()"><span><b>Agenda Pastoral</b><i>agenda do distrito (ex.: Pr. Erivando)</i></span></label>
+      <label class="nadtipo"><input type="radio" name="nadTipoRad" value="assoc" onchange="nadTipoUpd()"><span><b>Agenda Associação</b><i>reuniões da associação (ex.: ANP)</i></span></label>
+    </div>
     <label class="nadlab">Nome da agenda</label>
     <input type="text" id="nadNome" maxlength="40" placeholder="ex.: Louvor" onkeydown="if(event.key==='Enter')confirmaNovaAgenda()">
     <label class="nadlab">Sigla <b>(obrigatória — até 6 letras, aparece na frente da escala)</b></label>
     <input type="text" id="nadSigla" maxlength="6" placeholder="ex.: LOUV" onkeydown="if(event.key==='Enter')confirmaNovaAgenda()">
     <div class="evbtns">
-      <button class="btn azul" onclick="confirmaNovaAgenda()">Criar agenda</button>
+      <button class="btn azul" id="nadBtn" onclick="confirmaNovaAgenda()">Criar agenda</button>
       <button class="btn" onclick="$('nadOvl').classList.remove('on')">Cancelar</button>
     </div>
   </div>
@@ -1612,7 +1664,7 @@ function canManageUser(u){
 }
 function fillDeps(){
  const c=$('usIgreja').value;
- const src=(DEPTSTORE[c]||DEPTS).filter(d=>!d.past&&!d.assoc);
+ const src=(DEPTSTORE[c]||DEPTS).filter(d=>!d.past&&!d.assoc).slice().sort(azNomes);  // ordem alfabética (mesma das outras listas)
  // o que não existe nessa igreja sai da marcação (antes, trocar de igreja limpava o select)
  const validos=new Set(src.map(d=>d.id));
  if([...usDepSel].some(id=>!validos.has(id)))usDepSel=new Set([...usDepSel].filter(id=>validos.has(id)));
@@ -1622,6 +1674,8 @@ function fillDeps(){
    ` onchange="toggleUsDep('${d.id}',this.checked)">`+
    `<span class="dot" style="background:${d.c}"></span>${escOf(d.n)}</label>`).join('')
   :'<div class="ckrow vazio">Nenhuma agenda cadastrada</div>';
+  // preenche por coluna: metade das agendas em cada (desce a 1ª e continua na 2ª)
+  $('usDep').style.setProperty('--linhas',String(Math.max(1,Math.ceil((src.length||1)/2))));
 }
 function toggleUsDep(id,v){ if(v)usDepSel.add(id); else usDepSel.delete(id); }
 function nivelChanged(){
@@ -1819,7 +1873,7 @@ function redefineSenha(login,ig){            // 🔑 na linha do usuário: redef
    (sbAtivo()?'mínimo 6 caracteres; vale para o próximo login.':'protótipo sem Supabase: fica só nesta tela.');
  $('scNova').value='';$('scRep').value='';
  $('scOvl').classList.add('on');
- setTimeout(()=>{const e=$('scNova');if(e&&e.focus)e.focus()},60);
+ setTimeout(()=>{const e=$('scNova');if(e&&e.focus)e.focus({preventScroll:true})},60);
 }
 async function confirmaSenha(){ // 🔑 só sai daqui com senha nova de 6+ digitos igual nas duas caixas
  const u=scAlvo; if(!u)return;
@@ -1841,7 +1895,8 @@ async function confirmaSenha(){ // 🔑 só sai daqui com senha nova de 6+ digit
 
 function renderUserList(){
  const nv={visitante:'Membro',membro:'Membro/Líder',admin_local:'Admin Local',admin_dist:'Admin Distrital'};
- const lista=USUARIOS.filter(u=>S.role!=='admin_local'||u.igreja===ROLES.admin_local.myChurch);
+ const lista=USUARIOS.filter(u=>S.role!=='admin_local'||u.igreja===ROLES.admin_local.myChurch)
+  .slice().sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR',{sensitivity:'base'}));  // ordem alfabética pelo NOME COMPLETO
  const cont=(lista.length===USUARIOS.length)?lista.length:lista.length+' de '+USUARIOS.length;
  $('usList').innerHTML='<div class="chlisthead">Usuários ('+cont+')</div>'+
   lista.map(u=>{
@@ -2862,23 +2917,44 @@ function descompartilharDep(id){
 }
 const DEPNOVAS=new Set();               // agendas criadas nesta sessão: última linha até o Concluir (18/10)
 let DEPADD_TIPO=false;
-function depNova(tipo){                  // ＋ Agenda / ＋ Pastor / ＋ Associação: pede NOME e SIGLA ANTES de criar
+function nadTipo(){                          // tipo marcado nos cartões de rádio (18/10)
+ const r=document.querySelector('#nadTipos input[name=nadTipoRad]:checked'); return r?r.value:'dep';
+}
+function nadMarca(tipo){                     // marca o cartão do tipo e aplica as travas de permissão
+ const v=(tipo===true||tipo==='past')?'past':(tipo==='assoc')?'assoc':'dep';
+ document.querySelectorAll('#nadTipos input[name=nadTipoRad]').forEach(r=>{
+   r.checked=(r.value===v);
+   const lab=r.closest('.nadtipo'),trav=(r.value!=='dep')&&S.role!=='admin_dist';
+   r.disabled=trav; if(lab)lab.classList.toggle('blq',trav);
+ });
+ nadTipoUpd();
+}
+function nadTipoUpd(){                       // ajusta subtítulo e botão conforme o tipo escolhido
+ const t=nadTipo(),past=t==='past',assoc=t==='assoc';
+ $('nadSub').textContent=past?'O nome da agenda do distrito (ex.: Pr. Erivando) e a sigla.':assoc?'O nome da agenda de associação e a sigla.':'Dê um nome diferente e uma sigla — a inclusão só passa com as duas.';
+ $('nadBtn').textContent=past?'Criar Agenda Pastoral':assoc?'Criar Agenda Associação':'Criar agenda';
+ $('nadNome').placeholder=past?'ex.: Pr. Erivando':assoc?'ex.: ANP':'ex.: Louvor';
+ $('nadSigla').placeholder=past?'ex.: PAST':assoc?'ex.: ANP':'ex.: LOUV';
+}
+function depNova(tipo){                  // ＋ Agenda / ＋ Pastor / ＋ Associação: pergunta TIPO + NOME + SIGLA antes de criar
  if((tipo===true||tipo==='past'||tipo==='assoc')&&S.role!=='admin_dist'){toast('Somente o Admin Distrital cria a Agenda Pastoral e a Agenda Associação');return}
  if(!canAdmin())return;
  DEPADD_TIPO=tipo;
- $('nadSub').textContent=(tipo===true||tipo==='past')?'O nome da agenda do distrito (ex.: Pr. Erivando) e a sigla.':(tipo==='assoc')?'O nome da agenda de associação e a sigla.':'Dê um nome diferente e uma sigla — a inclusão só passa com as duas.';
+  nadMarca(tipo);
  $('nadNome').value='';$('nadSigla').value='';
  $('nadOvl').classList.add('on');
- setTimeout(()=>{const e=$('nadNome');if(e&&e.focus)e.focus()},60);
+ setTimeout(()=>{const e=$('nadNome');if(e&&e.focus)e.focus({preventScroll:true})},60);
 }
-async function confirmaNovaAgenda(){      // inclusão BLOQUEADA sem nome + sigla (18/10)
+async function confirmaNovaAgenda(){      // inclusão BLOQUEADA sem tipo + nome + sigla (18/10)
+ const tipo=nadTipo();
+ if((tipo==='past'||tipo==='assoc')&&S.role!=='admin_dist'){toast('Somente o Admin Distrital cria a Agenda Pastoral e a Agenda Associação');return}
  const n=$('nadNome').value.trim(), s=$('nadSigla').value.trim().replace(/\s+/g,'');
  if(!n){toast('Digite o nome da agenda');return}
  if(!s){toast('⚠️ A sigla é obrigatória — digite uma sigla (ex.: REC)');return}
  const igual=DEPTS.find(x=>falaNorm(x.n)===falaNorm(n));
  if(igual){toast('Já existe a agenda "'+igual.n+'" — cada agenda precisa de um nome diferente');return}
  $('nadOvl').classList.remove('on');
- await depAdd(DEPADD_TIPO,n,s);           // cria já com nome e sigla gravados
+ await depAdd(nadTipo(),n,s);           // cria já com nome e sigla gravados (dep/past/assoc)
 }
 async function depAdd(tipo,nomeNovo,siglaNova){const past=(tipo===true||tipo==='past'),assoc=(tipo==='assoc');
  if((past||assoc)&&S.role!=='admin_dist'){toast('Somente o Admin Distrital cria a Agenda Pastoral e a Agenda Associação');return}
@@ -2891,8 +2967,8 @@ async function depAdd(tipo,nomeNovo,siglaNova){const past=(tipo===true||tipo==='
  const full=nomeNovo?(past?'Agenda Pastoral – '+n:assoc?'Agenda Associação – '+n:n):(past?'Agenda Pastoral – Novo pastor':assoc?'Agenda Associação':n);
  const obj={id,n,c,full,sigla:sg,...(past?{past:true}:{}),...(assoc?{assoc:true}:{})};
  if(sbAtivo()){                          // Etapa 3: grava primeiro (o id é escolhido aqui, não pelo banco)
-   const uuid=(past||assoc)?null:sbIgId();
-   if(!uuid){toast('⚠️ Escolha uma igreja antes de criar a agenda');return}
+   const uuid=(past||assoc)?null:sbIgId();   // distrital não tem igreja: vale em todas
+   if(!uuid&&!past&&!assoc){toast('⚠️ Escolha uma igreja antes de criar a agenda');return}
    const r=await sbResposta('criar a agenda',()=>SB.from('departments').insert({
      id:id,key:id,church_id:uuid,name:obj.n,color:obj.c,sigla:sg,tooltip:obj.full,
      tipo:past?'pastoral':assoc?'associacao':'normal',ordem:++SBORDEM}));
@@ -3139,7 +3215,9 @@ function openEv(id,date,ro){
  $('evDate').style.opacity=ro?.5:1;
  $('evDel').style.display=(e&&!ro)?'':'none';
  falaPara();                                                 // fala: nunca abrir o modal já ouvindo
- $('evFala').style.display=(!ro&&falaSuporta())?'':'none';   // só em edição e em navegador com Web Speech API
+ const podeFalar=!ro&&falaSuporta();
+ $('evFala').style.display=podeFalar?'':'none';              // só em edição e em navegador com Web Speech API
+ $('evSemFala').style.display=(!ro&&!podeFalar)?'':'none';   // sem API: avisa em vez de sumir em silêncio
  $('evOvl').classList.add('on');
  $('evOvl').dataset.id=id||'';
  $('evOvl').dataset.date=date;
@@ -3560,3 +3638,5 @@ sbBoot();                                  // Etapa 2: se o Supabase estiver lig
 </script>
 </body>
 </html>
+
+
