@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AGENDA DISTRITAL – Distrito Ivailândia – ANP</title>
+
+<!-- ===== PWA: instalar na tela inicial do celular ===== -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#05070F">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agenda Distrital">
+<meta name="description" content="Escalas, agendas Pastoral e Associação do Distrito Ivailândia – ANP.">
+<!-- ===== /PWA ===== -->
+
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -1726,8 +1739,20 @@ async function sbFn(acao,corpo){              // Edge Function (Admin API) – n
  try{
   const r=await SB.functions.invoke('criar-usuario',{body:Object.assign({acao:acao},corpo)});
   if(r&&r.error){
-   if(r.error.context&&r.error.context.status===404)return null;   // função ainda não publicada -> caminho antigo
-   return {erro:(r.data&&r.data.erro)||r.error.message||'erro na função'};
+   // em erro o supabase-js NÃO lê o corpo: o Response cru fica em error.context (ou r.response)
+   const resp=r.error.context||r.response, st=resp&&resp.status;
+   if(st===404)return null;                          // função ainda não publicada -> caminho antigo
+   let srv=null;                                     // mensagem REAL da função (antes sumia na genérica)
+   if(resp&&typeof resp.text==='function'){
+    try{
+     const c=(typeof resp.clone==='function')?resp.clone():resp, t=await c.text();
+     if(t){try{srv=JSON.parse(t)}catch(e){srv={erro:t}}}
+    }catch(e){}
+   }
+   if(srv===null&&r.data)srv=r.data;
+   const msg=(srv&&(srv.erro||srv.message||srv.code))||r.error.message||'erro na função';
+   try{console.log('criar-usuario HTTP',st,msg)}catch(e){}
+   return {erro:msg,status:st};
   }
   return (r&&r.data)||{};
  }catch(e){return {erro:e.message||String(e)}}
@@ -1807,6 +1832,15 @@ async function saveUser(){
    if(!r)return;
   }
   if(sbAtivo())delete dados.senha;            // nuvem não guarda senha em public.users
+  if(sbAtivo()&&alvo.auth&&user.toLowerCase()!==String(alvo.user||'').toLowerCase()){ // apelido mudou: o e-mail de acesso acompanha
+    const fnRen=await sbFn('renomear',{auth_id:alvo.auth,login:user});
+    if(fnRen===null||fnRen.erro){                 // não deu: devolve o apelido para o login não ficar quebrado
+      try{await SB.from('users').update({login:alvo.user}).eq('id',alvo.uid)}catch(e){}
+      if(fnRen===null)toast('⚠️ A função criar-usuario não está publicada — publique-a para trocar o apelido junto com o e-mail de acesso.');
+      else sbErro('renomear o acesso de @'+alvo.user,fnRen.erro);
+      return;
+    }
+  }
   Object.assign(alvo,dados);
   cancelUserEdit();
   renderUserList();
@@ -1890,6 +1924,11 @@ async function confirmaSenha(){ // 🔑 só sai daqui com senha nova de 6+ digit
  const r=await sbFn('senha',{auth_id:u.auth,senha:nova});   // Edge Function (Admin API) – trava no servidor também
  if(r===null){toast('⚠️ A função criar-usuario ainda não está publicada no Supabase — publique-a para redefinir senhas.');return}
  if(r&&r.erro){sbErro('redefinir a senha de @'+u.user,r.erro);return}
+ if(r&&r.email_alterado){                          // servidor alinhou o e-mail da conta com o apelido
+   await sbRecarregar();                           // a linha pode ter passado a apontar p/ outra conta Auth
+   toast('Senha de @'+u.user+' alterada: o e-mail de acesso foi corrigido para '+r.email+'. Entre de novo com o apelido "'+u.user+'".');
+   return;
+ }
  toast('Senha de @'+u.user+' alterada ✔ — já dá para entrar com a senha nova.');
 }
 
@@ -3635,6 +3674,12 @@ renderChurches();
 $('roleSel').value=S.role;
 render();
 sbBoot();                                  // Etapa 2: se o Supabase estiver ligado, abre o login
+
+/* ===== PWA: registra o service worker (instalável na tela inicial) =====
+   Só em http(s) — abrir o arquivo direto (file://) não tem service worker. */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.protocol==='http:')){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
 </script>
 </body>
 </html>

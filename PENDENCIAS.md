@@ -19,11 +19,97 @@
   e **🗑 Excluir as escalas** (com confirmação) — a agenda só é excluída depois
   da escolha e, sem escalas, exclui direto.
 
-**Nenhuma pendência em aberto.**
+## 1. Usuário não entra com a senha nova depois do 🔑 Redefinir senha — **CONCLUÍDA**
+
+**Registrado em:** 07/12/2026 · **Concluído e publicado:** 07/12/2026
+
+- **Relato:** a senha do usuário `local` (Admin_Local) foi trocada para `local1809`
+  pelo 🔑 da linha do usuário; o app confirmou *"Senha de @local alterada ✔"*, mas o
+  login com **`local` + `local1809`** respondia *"Usuário ou senha incorretos."*.
+- **Confirmado no banco (07/12):** a linha do `local` aponta para a conta
+  `alvacir@escalas.distrital.app` (`auth_id` `bbc645c5-d893-4c91-b94e-c811b65e6cb5`),
+  ou seja, o apelido foi renomeado de `alvacir` para `local` **sem acompanhar o
+  e-mail de acesso** — `admin`, `distrital` e `keven` têm e-mail batendo, só o
+  `local` ficou divergente.
+- **Por que:** a tela de login monta o e-mail `login@escalas.distrital.app` e manda
+  `signInWithPassword` para ele; a troca de senha mexe na conta apontada por
+  `public.users.auth_id`. Quando esses dois **não são a mesma conta** — apelido
+  renomeado pela ✏️ Alterar (mudava só o cadastro, o e-mail de acesso ficava para
+  trás) ou conta criada fora do sistema — a senha nova é gravada **na conta errada**
+  e o e-mail que o login digita continua com a senha de antes (ou sem conta nenhuma).
+- **Corrigido no código:**
+  - **Edge Function, ação `senha`:** antes de trocar a senha, lê o `login` da linha
+    e **alinha o e-mail da conta Auth** para `login@escalas.distrital.app`
+    (`alinharEmail()`): se o e-mail do login já pertence a **outra conta órfã** (sem
+    cadastro), a linha passa a apontar para ela; se pertence a outra conta **com
+    cadastro**, avisa conflito e não mexe em nada. Agora devolve `email` e
+    `email_alterado`.
+  - **Edge Function, ação nova `renomear {auth_id, login}`:** troca o e-mail de
+    acesso junto com o apelido (mesma trava de igreja das demais ações).
+  - **`index.html`:** `saveUser`, ao renomear um usuário, chama `renomear` (se
+    falhar, **devolve o apelido** para o login não ficar quebrado); `confirmaSenha`
+    mostra o e-mail certo quando o servidor precisou alinhar e recarrega a lista.
+- **Como foi concluído (07/12):**
+  - função publicada **pelo painel** (Edge Functions → `criar-usuario` → aba *Code* →
+    colar o arquivo → *Deploy updates*) — o CLI não está instalado nesta máquina;
+    depois **Ctrl+F5** no `index.html`;
+  - para destravar na hora, o cadastro divergente foi **devolvido para `alvacir`**
+    (linha renomeada de volta) e o **`local` foi cadastrado do zero**, nascendo com
+    a conta certa `local@escalas.distrital.app`;
+  - 🔑 Senha regravou a senha conhecida (`local1809`) e **o login do `local`
+    entrou** — confirmado pelo usuário.
+  - **Arquivo publicado:** `supabase/functions/criar-usuario/index.ts`.
+- **Para conferir a causa no banco** (SQL Editor do Supabase):
+
+  ```sql
+  select p.login, p.login||'@escalas.distrital.app' as login_esperado,
+         u.email as conta_email, p.nivel, p.ativo,
+         u.email_confirmed_at is not null as confirmado
+  from public.users p left join auth.users u on u.id = p.auth_id
+  order by p.login;
+  ```
+
+  Se `conta_email` não bater com `login_esperado`, é o caso acima. Se bater, o
+  problema é do lado da digitação (apelido digitado errado ou senha antiga
+  preenchida pelo navegador).
 
 ---
 
 ## Concluídas
+
+### 0. Erro "Edge Function returned a non-2xx status code" ao cadastrar usuário
+
+**Registrado em:** 28/10/2026 · **Concluído:** 28/10/2026
+
+- **Relato:** ao cadastrar **Antonio** (`@antonio`, Membro/Líder, IASD Jardim Kakimori),
+  o aviso mostrado era só *"⚠️ Não deu para criar o acesso de @antonio: Edge
+  Function returned a non-2xx status code"* — o texto real do servidor nunca aparecia.
+- **Causa 1 (mensagem engolida):** o `functions.invoke()` do supabase-js, em status
+  != 2xx, devolve `data:null` e joga o `Response` cru em `error.context` (também em
+  `response`) **sem ler o corpo**. O `sbFn()` lia só `r.data.erro` — sempre `null` —
+  e caía no `error.message` fixo da biblioteca. **A Edge Function já respondia com a
+  causa certa** (400/401/403…); o app descartava. Corrigido em `sbFn()`: lê
+  `error.context`/`response` (com `clone()`), faz o parse do JSON ou do texto cru,
+  prefere `erro`/`message`/`code` e devolve também o `status`; o `console.log`
+  registra `criar-usuario HTTP <status> <mensagem>`.
+- **Causa 2 (possível laço infinito):** se uma tentativa anterior criou a conta no
+  Auth e a gravação em `public.users` falhou, o login ficava **órfão** e toda
+  retentativa recebia *"esse login já tem uma conta"* para sempre. A função agora,
+  ao detectar `already registered`, procura a conta por e-mail (`acharAuthPorEmail`,
+  via `listUsers`), confere que **não** há linha em `users` e, sendo órfã,
+  **reativa**: troca a senha e devolve o `auth_id` (`reativada:true`). Com linha em
+  `users` (login legítimo em outra igreja), o aviso manda usar outro apelido ou a
+  linha 🔑 Senha.
+- **Testes:** `test_edgefn_body.js` 18 → **22 asserções** (403 com corpo JSON, 400
+  com corpo texto cru, 500 sem corpo caindo na mensagem do cliente).
+  Suíte: **35 suítes / 1106 ok / 0 FAIL**.
+- **Bônus (falha de data na suíte):** `test_az_body` quebrava fora de outubro —
+  ancorava a data `2026-10-14` sem fixar o mês da grade, que segue o mês corrente
+  (em novembro a célula não existe). O teste agora fixa `S.y/S.m` em outubro/2026
+  durante a asserção e devolve o mês ao final.
+- **⚠️ Ainda falta publicar:** o `index.html` vale recarregar; a Edge Function
+  **precisa de re-deploy** (`supabase functions deploy criar-usuario --project-ref
+  mjnwhohloafxfdsbltbl` ou colando o arquivo no painel) para valer a reativação.
 
 ### 1. Admin Local: não cadastrar administradores nem usuários de outra igreja
 

@@ -41,6 +41,10 @@ Site distrital onde administradores e líderes de departamento publicam **escala
 | `supabase_schema.sql` | SQL das 6 tabelas + RLS + estrutura base (colar no SQL Editor do Supabase) |
 | `supabase_primeiro_usuario.sql` | Vincula o 1º usuário (admin) ao `public.users` |
 | `supabase/functions/criar-usuario/index.ts` | **Edge Function**: criar/excluir/redefinir senha de contas pelo Admin API (sem limite do plano gratuito) |
+| `manifest.json` | **PWA**: manifest de instalação (ícone na tela inicial, tela cheia) – 28/10 |
+| `sw.js` | **PWA**: service worker – `index.html` em **network-first** (não prende usuário na versão antiga), estáticos em cache-first, API do Supabase nunca cacheada |
+| `icon-192.png` / `icon-512.png` / `icon-180.png` / `favicon.png` | Ícones do app (calendário com check, gradiente azul→roxo) – gerados por `gerar_icones.py` |
+| `gerar_icones.py` | Script Python/PIL que (re)gera os ícones acima (`python gerar_icones.py`) |
 | `oficiais_colar.txt` | Os 73 oficiais em 3 colunas (Tab) para colar no 📥 Colar do Excel da Lista de Oficiais |
 | `PROJETO.md` | Este documento |
 | `..\PROJETO-BENEFICIOS\dashboard.html` | Referência de estilo (leitura apenas) |
@@ -171,7 +175,7 @@ Site distrital onde administradores e líderes de departamento publicam **escala
    - **`sbNovaConta(login,senha,churchId)`**: tenta a função 1º (não troca a sessão do cliente — não precisa do "salva-e-restaura" do token); só sem função faz o `signUp` de antes;
    - **`delUser`**: depois de apagar o cadastro, chama `sbFn('excluir')` → **apaga também a conta Auth** — resolve a limitação conhecida do "apelido continua ocupado"; se a função falhar, cadastro sai mesmo e o aviso antigo aparece;
    - **mensagem do rate limit traduzida** (`sbNovaConta`): "o Supabase limita contas novas por hora no plano gratuito — aguarde um pouco e tente de novo";
-   - a ação **`senha`** da função já existe pronta para a v2 da troca de senha (item 8 do §7).
+   - a ação **`senha`** da função (v2 da troca de senha, item 8 do §7) agora **também alinha o e-mail da conta Auth ao apelido** (`login@escalas.distrital.app`) antes de trocar a senha — sem isso, um apelido renomeado pela ✏️ ou uma conta criada fora do sistema deixava a troca valendo para o e-mail errado e o usuário **não entrava** com a senha nova; devolve `email` e `email_alterado` (o `index.html` recarrega a lista e mostra o e-mail certo). Acrescentada a ação **`renomear {auth_id, login}`**: o `saveUser` ao trocar o apelido muda o e-mail de acesso junto (e **devolve o apelido** se a função falhar, para o login não ficar quebrado).
    - **Publicar (1 vez):** `supabase functions deploy criar-usuario --project-ref mjnwhohloafxfdsbltbl` (ou pelo painel: Edge Functions → criar `criar-usuario` → colar o arquivo → Deploy). A `SUPABASE_SERVICE_ROLE_KEY` é injetada automaticamente.
    - **Testes:** `test_edgefn_body.js` (18 asserções) — fallback sem função, criação via função (sessão do admin intacta, sem signUp), erro da função não cadastra, exclusão apaga a conta Auth, exclusão com função falhando, e o fallback antigo continuando íntegro. **Suíte total: 608 protótipo + 66 Etapa 3 + 18 Edge Function = 692, todas verdes**
 
