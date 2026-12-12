@@ -154,6 +154,30 @@
   pensado no iPhone/Safari, onde `zoom:` CSS não funciona).
 - `zoomctl` (− % ＋) desescondido no mobile; impressão não herda o zoom.
 
+### 2b. Zoom no celular: colunas não encolhiam junto com o cabeçalho
+
+**Registrado em:** 12/12/2026 · **Concluído:** 12/12/2026
+
+- **Relato (print de 12/12):** "quando diminui o zoom no celular, não está
+  diminuindo o zoom das colunas todas, está diminuindo somente do cabeçalho
+  domingo, segunda, terça etc".
+- **Causa:** no celular o zoom mexe em `--diaW` (a coluna do dia), que vira
+  `min-width:calc(var(--diaW)*7)` em `.wdays` **e** `.grid`. Só que o
+  cabeçalho `.wdays div` tem `overflow:hidden` (o tamanho mínimo automático do
+  track zera → encolhe), enquanto a `.cell` **não** tinha `min-width:0`: o track
+  `1.32fr/.92fr` travava no conteúdo mínimo (número do dia `05.dez` + pills de
+  texto sem quebra) e a grade continuava larga — cabeçalho e colunas fora de
+  alinhamento.
+- **Correção (CSS só, 3 regras):**
+  - `.cell{min-width:0;overflow:hidden;container-type:inline-size}` — a
+    coluna encolhe junto com o zoom e nada vaza para a célula vizinha;
+  - `@container (max-width:85px){.dnum .mes{display:none}}` — em coluna
+    estreita (zoom <100%) some o sufixo `.dez` e o número do dia cabe inteiro;
+  - `.wdays div{min-width:0;text-overflow:ellipsis}` — o cabeçalho corta com
+    reticências ("QUINT…") em vez de corte seco.
+- **Testes:** `test_zoom_body.js` 13 → **18 asserções** (confere o CSS das
+  três regras); `node --check` OK; **suíte 37 suítes / 1155 asserções, 0 FAIL**.
+
 ### 3. Celular: AGENDA PASTORAL e AGENDA ASSOCIAÇÃO lado a lado
 
 **Registrado em:** 17/10/2026 · **Concluído:** 18/10/2026 · **Commit:** `d797e47`

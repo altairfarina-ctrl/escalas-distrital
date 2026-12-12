@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 37 suítes / 1150 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 37 suítes / 1155 asserções) **zeradas de falhas**.
 
 ---
 
@@ -292,6 +292,12 @@ Site distrital onde administradores e líderes de departamento publicam **escala
     - **Última linha até o Concluir:** `DEPNOVAS` segura as agendas criadas na sessão no **fim da lista** (`renderDeps`); o **Concluir** (`fechaDeps()`) limpa o conjunto e elas entram na ordem alfabética.
     - **Testes:** `test_depvalid_body.js` seções 10–11 (**50 asserções** no total) e `cloud_etapa3_body.js` (+2: nome e sigla gravados no banco) — suíte **34 suítes / 1077 asserções**.
 
+16. **📱 Zoom no celular: só o cabeçalho encolhia, as colunas ficavam para trás — ✅ CORRIGIDO EM 12/12/2026:**
+    - *Relato do usuário (print de 12/12):* "quando diminui o zoom no celular, não está diminuindo o zoom das colunas todas, está diminuindo somente do cabeçalho domingo, segunda, terça etc".
+    - **Causa:** o cabeçalho `.wdays div` tem `overflow:hidden` (tamanho mínimo automático do track = 0, encolhe com o `--diaW`), mas a `.cell` não tinha `min-width:0` — o track `fr` travava no conteúdo mínimo (número do dia + pills com texto sem quebra) e a grade ficava mais larga que o cabeçalho: colunas fora do alinhamento e sem encolher.
+    - **Correção (CSS):** `.cell{min-width:0;overflow:hidden;container-type:inline-size}` (coluna acompanha o zoom, nada vaza para a célula vizinha) + `@container (max-width:85px){.dnum .mes{display:none}}` (em coluna estreita some o sufixo `.dez` e o número do dia cabe inteiro) + `.wdays div{min-width:0;text-overflow:ellipsis}` (cabeçalho corta com reticências em vez de corte seco).
+    - **Testes:** `test_zoom_body.js` 13 → **18 asserções** (confere o CSS das três regras); `node --check` OK nos 2 blocos; **suíte 37 suítes / 1155 asserções, zerada**. Detalhes no `PENDENCIAS.md`.
+
 ---
 
 ## 8. Comandos úteis
@@ -302,8 +308,8 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1150 asserções / 37 suítes
-# (940 do protótipo + 8 de tema + 91 Etapa 3 + 22 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed + 12 sessão/título/aba)
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1155 asserções / 37 suítes
+# (945 do protótipo + 8 de tema + 91 Etapa 3 + 22 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed + 12 sessão/título/aba)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
 node "$env:TEMP\opencode\test_church.js" test_membro_body.js   # nível membro (19)
@@ -323,7 +329,7 @@ node "$env:TEMP\opencode\test_church.js" test_limpeza_body.js # código morto + 
 node "$env:TEMP\opencode\test_church.js" test_menores_body.js # guarda/S.on/ano (19)
 node "$env:TEMP\opencode\test_church.js" test_offdays_body.js # dias de fora do mês + estrutura da grade (31)
 node "$env:TEMP\opencode\test_church.js" test_quick_body.js  # destaque (borda azul) do filtro rápido (15)
-node "$env:TEMP\opencode\test_church.js" test_zoom_body.js   # zoom da grade no celular (13)
+node "$env:TEMP\opencode\test_church.js" test_zoom_body.js   # zoom da grade no celular (18)
 node "$env:TEMP\opencode\test_church.js" test_gblk_body.js   # Pastoral x Associação lado a lado no celular (13)
 node "$env:TEMP\opencode\test_church.js" test_autor_body.js  # autor da escala (autor_nome) + delUser x escalas (14)
 node "$env:TEMP\opencode\test_church.js" test_lastdep_body.js # destaque azul da última agenda clicada (22)
@@ -352,7 +358,7 @@ node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
 # Sessão/título/aba: boot, "sessão expirada" e igreja no document.title (12 asserções)
 node "$env:TEMP\opencode\cloud_harness.js" cloud_aba_body.js
 
-# Suíte de 1 só vez (37 suítes | 1150 asserções)
+# Suíte de 1 só vez (37 suítes | 1155 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)
