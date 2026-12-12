@@ -77,6 +77,30 @@
 
 ## Concluídas
 
+### Item 9 — 📱 Abas duplicadas no celular + "vai pro login"
+
+**Registrado em:** 15/10/2026 · **Concluído:** 12/12/2026
+
+- **Relato:** no celular em horizontal o navegador mostrava várias abas, todas intituladas
+  "AGENDA…", e **clicar numa delas levava à tela de login**.
+- **Causa:** o app não cria aba sozinha (só `verPdf()` e o link externo abriam aba) — as abas
+  repetidas são do próprio navegador; o login cru aparecia porque `sbBoot()` abria o formulário
+  sem dizer por quê quando a sessão não restaurava.
+- **Feito em 12/12** (detalhes no `PROJETO.md` §7, item 9):
+  - **`sbBoot()` endurecido:** marca `escalaJaEntrou` no `localStorage`
+    (`marcaLogado()`/`logadoAqui()`/`esqueceLogado()`) → sem sessão **com a marca** aparece
+    **"Sessão expirada – entre de novo."**; sem marca, login limpo. `getSession()` passa a
+    tratar `r.error` com re-tentativa na rede.
+  - **`document.title` por igreja** (`sbTitulo()`): "AGENDA DISTRITAL · <igreja> – Distrito
+    Ivailândia – ANP" e "· entrar" na tela de login — abas deixam de ser todas iguais.
+  - **`verPdf()` embutido:** o anexo abre num **modal com iframe** (`#pdfOvl`) dentro do app,
+    com 📥 Baixar / ↗ Abrir em outra aba (fallback) / ✕ Fechar; ESC fecha também.
+  - **Botão ⛶ Tela cheia** na topbar: Fullscreen API esconde a barra do navegador no celular
+    em horizontal; some se o navegador não tem a API.
+- **Testes:** `test_aba_body.js` (**26**) + `cloud_aba_body.js` (**12**) + `test_oficial_body.js`
+  59 → **65**. **Suíte: 37 suítes / 1150 asserções, zerada de falhas.**
+- **Falta:** confirmar em aparelho real o passo (a) do item 9.
+
 ### 0. Erro "Edge Function returned a non-2xx status code" ao cadastrar usuário
 
 **Registrado em:** 28/10/2026 · **Concluído:** 28/10/2026

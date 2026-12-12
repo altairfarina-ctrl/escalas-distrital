@@ -398,6 +398,12 @@ body.hidesmall .wdays,body.hidesmall .grid{grid-template-columns:1.22fr 1.22fr 1
 .close{float:right;cursor:pointer;border:2px solid var(--chip-b);background:transparent;color:var(--ink);
  border-radius:999px;width:40px;height:40px;font-size:17px}
 .close:hover{border-color:var(--ink)}
+/* PDF embutido (👁 Visualizar): abre DENTRO do app em vez de criar aba nova */
+.pdfm{max-width:940px}
+.pdfbox{height:min(64vh,700px);border:1px solid var(--border-2);border-radius:14px;overflow:hidden;background:var(--cell)}
+.pdfbox iframe{display:block;width:100%;height:100%;border:0}
+.pdfalt{padding:9px 13px;border-radius:11px;border:1px dashed var(--border-2);background:rgba(255,92,92,.1);
+ color:var(--muted);font:600 13px/1.55 var(--f-body);margin:-8px 0 0}
 /* church chooser */
 .ch\boxed{max-width:940px;margin:5vh auto;text-align:center}
 .chbox h1{font:800 clamp(26px,5vw,40px)/1.1 var(--f-display);margin:10px 0 6px;text-shadow:0 0 30px rgba(47,140,255,.35)}
@@ -743,6 +749,8 @@ footer .sw input{width:16px;height:16px}
   <select class="ctl" id="chSel" title="Igreja" onchange="selChurch(this.value)"></select>
   <button class="btn azul ctlLook" onclick="abrirImpressao()" title="Imprimir / PDF">
     <span class="bico">🖨</span><span class="btxt">Imprimir / PDF</span></button>
+  <button class="btn ctlLook" id="btnFs" onclick="telaCheia()" title="Tela cheia – esconde a barra do navegador (bom no celular em horizontal)">
+    <span class="bico">⛶</span><span class="btxt">Tela cheia</span></button>
   <button class="btn azul ctlLook" id="btnPerfil" onclick="togglePerfil(event)"
     aria-label="Perfil e conta">👤</button>
   <!-- cartão de permissão: aparece só ao passar o mouse no 👤 -->
@@ -988,6 +996,22 @@ footer .sw input{width:16px;height:16px}
     <p class="sub" id="prnInfo"></p>
     <div id="prnOpts"></div>
     <div class="evbtns"><button class="btn" onclick="closePrn()">✕ Cancelar</button></div>
+  </div>
+</div>
+
+<!-- ===== MODAL PDF (anexo embutido — não cria aba nova) ===== -->
+<div class="ovl" id="pdfOvl" onclick="if(event.target===this)fechaPdf()">
+  <div class="modal pdfm">
+    <button class="close" onclick="fechaPdf()">✕</button>
+    <h3 id="pdfT">📄 Anexo PDF</h3>
+    <p class="sub" id="pdfSub"></p>
+    <div class="pdfbox"><iframe id="pdfFrame" title="Anexo PDF" onerror="pdfFalhou()"></iframe></div>
+    <p class="pdfalt" id="pdfAlt" style="display:none">Este navegador não conseguiu embutir o PDF – use os botões abaixo.</p>
+    <div class="evbtns" style="flex-wrap:wrap">
+      <button class="btn azul" onclick="baixarPdf()">📥 Baixar</button>
+      <button class="btn" onclick="abrePdfAba()">↗ Abrir em outra aba</button>
+      <button class="btn" onclick="fechaPdf()">✕ Fechar</button>
+    </div>
   </div>
 </div>
 
@@ -2320,14 +2344,36 @@ function verPdf(){
  try{
    // vira Blob: o Chrome bloqueia abrir data: URLs em nova aba
    const bin=atob(String(p.dados).split(',')[1]||'');
-   const url=URL.createObjectURL(new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:'application/pdf'}));
-   window.open(url,'_blank');
-   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   pdfLibera();
+   PDFURL=URL.createObjectURL(new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:'application/pdf'}));
  }catch(e){
    toast('Não consegui abrir aqui – use "📥 Baixar"');
    return false;
  }
+ // abre DENTRO do app (modal com iframe) - nao cria aba nova
+ if($('pdfT'))$('pdfT').textContent='📄 '+(p.nome||'oficiais.pdf');
+ if($('pdfSub'))$('pdfSub').textContent='Anexo da Lista de Oficiais · '+S.church;
+ const alt=$('pdfAlt'); if(alt)alt.style.display='none';
+ const f=$('pdfFrame'); if(f)f.src=PDFURL;
+ if($('pdfOvl'))$('pdfOvl').classList.add('on');
  return true;
+}
+let PDFURL=null;                           // blob do PDF aberto no modal
+function pdfLibera(){                      // solta o blob de antes e limpa o iframe
+ if(PDFURL){try{URL.revokeObjectURL(PDFURL)}catch(e){} PDFURL=null}
+ const f=$('pdfFrame'); if(f)f.src='about:blank';
+}
+function fechaPdf(){
+ if($('pdfOvl'))$('pdfOvl').classList.remove('on');
+ pdfLibera();
+}
+function pdfFalhou(){                      // navegador nao renderizou o PDF embutido
+ const alt=$('pdfAlt'); if(alt)alt.style.display='';
+}
+function abrePdfAba(){                     // fallback: o mesmo de antes (aba nova)
+ if(!PDFURL){toast('Abra o PDF de novo');return}
+ const w=window.open(PDFURL,'_blank');
+ if(!w)pdfFalhou();
 }
 function pdfEscolhido(inp){
  const f=inp.files&&inp.files[0]; if(!f)return;
@@ -2740,6 +2786,7 @@ function dicaPerfil(b){
 }
 
 function renderTop(){
+ sbTitulo();                                    // o titulo da aba acompanha a igreja aberta
  const t=MESES[S.m]+' de '+S.y;
  $('ttl').textContent=t;
  const ch=S.church||'—';
@@ -3479,6 +3526,20 @@ function imprimirAgora(modo){
 
 /* ---------- Supabase: login + leitura (Etapa 2) ---------- */
 function sbEmail(l){return l.trim().toLowerCase()+SB_EMAIL_DOM}
+/* --- lembranca de login: distingue "nunca entrou" de "sessao expirada" na tela de login --- */
+const SBLOG_KEY='escalaJaEntrou';
+function logadoAqui(){ try{return !!localStorage.getItem(SBLOG_KEY)}catch(e){return false} }
+function marcaLogado(){ try{localStorage.setItem(SBLOG_KEY,'1')}catch(e){} }
+function esqueceLogado(){ try{localStorage.removeItem(SBLOG_KEY)}catch(e){} }
+/* --- titulo da aba: mostra a igreja aberta (abas do celular deixam de ser todas iguais) --- */
+function sbTitulo(){
+ let s='AGENDA DISTRITAL';
+ const lg=$('loginOvl'), naTela=lg&&lg.classList.contains('on');
+ if(naTela&&!SBPERFIL)s+=' · entrar';
+ else if(typeof S!=='undefined'&&S&&S.church)s+=' · '+S.church;
+ s+=' – Distrito Ivailândia – ANP';
+ if(document.title!==s)document.title=s;
+}
 function sbErroMsg(m){const e=$('lgErr');if(!e)return;e.textContent=m||'';e.style.display=m?'':'none'}
 function sbMsgErro(err){
  const m=String(err&&err.message||'');
@@ -3501,6 +3562,7 @@ async function sbEntrar(){
 }
 async function sbSair(){
  try{ if(SB)await SB.auth.signOut() }catch(e){}
+ esqueceLogado();                      // saiu de proposito: sem aviso de "sessao expirada"
  location.reload();
 }
 
@@ -3603,9 +3665,11 @@ async function sbEntrou(sess){
  if(!perfil){
   sbErroMsg('Este login ainda não tem cadastro no sistema – peça ao Admin Distrital para cadastrar.');
   try{await SB.auth.signOut()}catch(e){}
+  esqueceLogado();                       // sem cadastro: nao conta como "ja entrou"
   return;
  }
  SBPERFIL=perfil;
+ marcaLogado();                          // login OK: na proxima avisa se a sessao expirar
  S.role=ROLES[perfil.nivel]?perfil.nivel:'visitante';
  if(S.role==='admin_local'&&perfil.igreja&&perfil.igreja.name)ROLES.admin_local.myChurch=perfil.igreja.name;
  if(S.role==='membro')S.lider=perfil.login;
@@ -3635,14 +3699,21 @@ function sbBoot(){
   if(resolvido)return; resolvido=true;
   sbErroMsg(msg||'');
   if($('loginOvl'))$('loginOvl').classList.add('on');
+  sbTitulo();
  };
- const confere=(n)=>{                             // procura a sessão salva (com 1 re-tentativa na rede)
+ const confere=(n)=>{                             // procura a sessão salva (re-tenta a rede antes de desistir)
   try{
    SB.auth.getSession().then(r=>{
     if(resolvido)return;
+    if(r&&r.error){                               // rede falhou ao renovar: tenta de novo
+     if(n<2)setTimeout(()=>confere(n+1),1500);
+     else login('Sem conexão com o servidor – verifique a internet.');
+     return;
+    }
     const s=r&&r.data&&r.data.session;
     if(s){ resolvido=true; sbEntrou(s); }         // sessão válida: entra direto (fecha o login sozinho)
-    else login('');
+    // sem sessão: quem já entrou por aqui avisa que EXPIROU (em vez do login "cru")
+    else login(logadoAqui()?'Sessão expirada – entre de novo.':'');
    }).catch(()=>{
     if(n<2)setTimeout(()=>confere(n+1),1500);
     else login('Sem conexão com o servidor – verifique a internet.');
@@ -3651,23 +3722,60 @@ function sbBoot(){
  };
  sbErroMsg('Restaurando sessão…');                // aviso no modal enquanto confere (não pede senha à toa)
  if($('loginOvl'))$('loginOvl').classList.add('on');
+ sbTitulo();                                    // a aba ja mostra "entrar" enquanto restaura
  setTimeout(()=>{ if(!resolvido)login('') },7000); // trava: se travar, mostra o login mesmo
  confere(0);
 }
 
 
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){closeEv();closeChurch();closeOf();closePaste();closePg();closePrn();$('depOvl').classList.remove('on');closeUsers()}
- const algumOvl=['loginOvl','evOvl','chOvl','ofOvl','ofPasteOvl','pgOvl','prnOvl','depOvl','userOvl'].some(id=>$(id)&&$(id).classList.contains('on'));
+ if(e.key==='Escape'){closeEv();closeChurch();closeOf();closePaste();closePg();closePrn();fechaPdf();$('depOvl').classList.remove('on');closeUsers()}
+ const algumOvl=['loginOvl','evOvl','chOvl','ofOvl','ofPasteOvl','pgOvl','prnOvl','pdfOvl','depOvl','userOvl'].some(id=>$(id)&&$(id).classList.contains('on'));
  if(algumOvl)return;
  if(S.mod==='oficiais'||S.mod==='programacao')return;      // setas não navegam o mês nas listas
  if(e.key==='ArrowLeft')nav(-1);
  if(e.key==='ArrowRight')nav(1);
 });
 
+/* ---------- tela cheia: esconde a barra do navegador (bom no celular em horizontal) ---------- */
+function telaCheia(){
+ const d=document, el=d.documentElement;
+ const pede=el.requestFullscreen||el.webkitRequestFullscreen;
+ if(!pede){toast('Este navegador nao tem tela cheia');return}
+ const saiu=!!(d.fullscreenElement||d.webkitFullscreenElement);
+ try{
+  if(saiu){
+   const sai=d.exitFullscreen||d.webkitExitFullscreen;
+   if(sai)sai.call(d);
+   return;
+  }
+  const r=pede.call(el);
+  if(r&&r.then)r.then(()=>toast('Tela cheia - Esc (ou o botao) volta ao normal'))
+              .catch(()=>toast('Nao deu para entrar em tela cheia'));
+ }catch(e){toast('Tela cheia indisponivel neste navegador')}
+}
+function initTelaCheia(){
+ const el=document.documentElement;
+ const tem=!!(el&&el.requestFullscreen)||!!(el&&el.webkitRequestFullscreen);
+ const b=$('btnFs'); if(!b)return;
+ b.style.display=tem?'':'none';               // navegador sem Fullscreen API: some o botao
+ const marca=()=>{
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  b.title=on?'Sair da tela cheia':'Tela cheia - esconde a barra do navegador (bom no celular em horizontal)';
+  const t=b.querySelector?b.querySelector('.btxt'):null;
+  if(t)t.textContent=on?'Sair':'Tela cheia';
+ };
+ if(document.addEventListener){
+  document.addEventListener('fullscreenchange',marca);
+  document.addEventListener('webkitfullscreenchange',marca);
+ }
+ marca();
+}
+
 /* ---------- start ---------- */
 initTheme();
 initZoom();
+initTelaCheia();
 loadOf();
 loadPg();
 renderChurches();

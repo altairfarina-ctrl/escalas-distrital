@@ -1,6 +1,6 @@
 # AGENDA DISTRITAL - Distrito Ivailândia - ANP
 
-> **Documento de acompanhamento do projeto** – atualizado em **15/10/2026**
+> **Documento de acompanhamento do projeto** – atualizado em **12/12/2026**
 
 ---
 
@@ -9,7 +9,7 @@
 1. **🛰️ Publicar no Vercel: SEMPRE perguntar primeiro (regra do usuário, 15/10).** Antes de qualquer `git push` que leve à publicação automática em https://escalas-distrital.vercel.app, **parar e perguntar ao usuário** se ele quer publicar agora. Vale para commits locais: pode commitar à vontade, mas **o `git push` (que dispara o deploy) só depois do "sim"**. Se o push for só documentação (`PROJETO.md`) e nenhum `index.html`, ainda assim perguntar — o usuário decide.
 2. **🗣️ Idioma:** responder sempre em **pt-BR**.
 3. **🧹 Dados reais intocáveis:** o Supabase do projeto fica **só com dados reais**. Nada de semente/demonstração (a opção de demonstração foi **removida do sistema em 14/10** — ver §6/§7).
-4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 34 suítes / 1077 asserções) **zeradas de falhas**.
+4. **🧪 Testes antes de considerar pronto:** `node --check` nos 2 blocos `<script>` + suíte completa (`node "$env:TEMP\opencode\run_all.js"` — 37 suítes / 1150 asserções) **zeradas de falhas**.
 
 ---
 
@@ -192,7 +192,7 @@ Site distrital onde administradores e líderes de departamento publicam **escala
 >
 > **Feito em 14/10:** projeto **reativado** no painel (estava EM PAUSA — o plano gratuito pausa projetos sem uso; por isso o login aparecia como "sem conexão"); **Edge Function `criar-usuario` publicada pelo painel** e testada ao vivo: cadastro do `teste1` passou **sem o "limite excedido"** do signUp público, e a exclusão apagou **também a conta Auth** (o apelido ficou livre). Lista de Oficiais: anexo PDF sumiu numa recarga (o push anterior tinha falhado enquanto o banco ainda acordava) — **reanexado e confirmado no banco**; os 73 oficiais entraram pelo `📥 Colar do Excel` a partir do `oficiais_colar.txt`.
 >
-> **📋 PRÓXIMO PASSO — ~~botão "carregar dados de demonstração"~~ → entregue e depois ❌ REMOVIDO em 14/10** a pedido do usuário (a demo sujou as escalas reais; banco limpo — ver item do §6). **Próximo tema combinado (item 9): 📱 abas duplicadas no celular na horizontal + "vai pro login"**. Ainda na fila: higiene da senha do admin e decisão de hospedagem.
+> **📋 PRÓXIMO PASSO — ~~botão "carregar dados de demonstração"~~ → entregue e depois ❌ REMOVIDO em 14/10** a pedido do usuário (a demo sujou as escalas reais; banco limpo — ver item do §6). **Item 9 (📱 abas duplicadas no celular + "vai pro login") ✅ concluído em 12/12/2026** — ver o item 9 abaixo (falta só a confirmação em aparelho real). Ainda na fila: **higiene da senha do admin** e **decisão de hospedagem**.
 
 1. **Aprovação do usuário** das entregas de 06/10: rodapé com o link da ANP, **Programação** com os dados reais da planilha, **módulo Agenda Associação**, correção das exclusões que "voltavam", **Agenda Pastoral e Associação virarem 1 agenda do distrito** (edição única vale para as 6 igrejas), **só o Admin Distrital edita essas duas**, rótulos **"Departamento" → "Agenda"** e cargos da Secretaria **traduzidos**. Os testes estão verdes (**608**) — falta o `Ctrl+F5` e o aval final.
 2. **Revisão de código 07/10 — ✅ TODOS os 6 achados CORRIGIDOS no mesmo dia** (rename/excluir igreja, colagem 3 colunas, escape de HTML, líder preso à igreja, código morto e os 3 itens menores; ver §6). Sobra só a decisão de hospedagem/domínio.
@@ -231,11 +231,16 @@ Site distrital onde administradores e líderes de departamento publicam **escala
    - **Etapa 2 – Supabase (definitiva):** **Supabase Auth** (senha criptografada/bcrypt no servidor, nunca texto puro), **"Esqueci minha senha"** por e-mail, **admin redefine a senha de um usuário** (Distrital em qualquer igreja, Local só na sua) com senha temporária + **forçar troca no 1º acesso**, e tentativas limitadas.
    - No cadastro de usuário, o campo passaria a ser **"Senha provisória" opcional** (se vazio, o sistema gera) — deixa de ser texto simples visível.
    - *Decisão do usuário:* não implementar agora; retomar quando formos para o login real.
-9. **📱 Abas duplicadas no celular (horizontal) + "vai pro login" — ANOTADO EM 15/10, ver no PRÓXIMO PASSO (adiado pelo usuário):**
-   - **Sintoma (print de 15/10):** celular na horizontal → o Safari mostra a **barra de abas** e havia **várias abas, todas intituladas "AGENDA…"**; **clicar numa delas leva à tela de login**.
-   - **Investigação de 15/10 (só leitura):** o app **não** cria aba sozinha — só há `window.open(url,'_blank')` em `verPdf()` (anexo PDF, linha ~1696) e no link do rodapé "🌐 Site da ANP" (`target="_blank"`, linha ~559). As abas repetidas são do **próprio navegador** (toques/aberturas do usuário). *A confirmar em aparelho real.*
-   - **Hipótese do login:** `sbBoot()` só restaura sessão se o Supabase responder — aba antiga/congelada, sessão expirada ou **projeto em pausa** (plano gratuito, ver aviso no topo do §7) caem na tela de login crua.
-   - **Checklist do próximo passo:** (a) confirmar o fenômeno em aparelho real; (b) se clicar na aba levar ao login **mesmo com sessão válida**, endurecer `sbBoot()` (retry + aviso claro "sessão expirada – entre de novo" em vez do login cru); (c) dar **título distinto por aba/igreja** (`document.title` com o nome da igreja aberta) para as abas não serem todas iguais; (d) decidir se `verPdf()` abre em aba nova ou embute no app; (e) no celular em horizontal, ver se a AppBar do navegador pode ser escondida (visualização em tela cheia / screen orientation).
+9. **📱 Abas duplicadas no celular (horizontal) + "vai pro login" — ✅ IMPLEMENTADO EM 12/12/2026 (confirmação em aparelho real pendente):**
+   - **Sintoma (print de 15/10):** celular na horizontal → o Safari mostrava várias abas, todas intituladas "AGENDA…"; **clicar numa delas levava à tela de login**.
+   - **Investigação de 15/10 (só leitura):** o app **não** cria aba sozinha — só há `window.open(url,'_blank')` em `verPdf()` e no link "🔗 Links Externos". As abas repetidas são do **próprio navegador** (toques do usuário).
+   - **Feito em 12/12 (decisões do usuário: PDF embutido, título com a igreja e botão de tela cheia):**
+     - **(b) `sbBoot()` endurecido:** o login ganha a marca `escalaJaEntrou` no `localStorage` (`marcaLogado()`/`logadoAqui()`/`esqueceLogado()`). Sem sessão **e com a marca** → aviso **"Sessão expirada – entre de novo."** em vez do login cru; sem marca → login limpo (quem nunca entrou não lê "expirada"). A marca é gravada no `sbEntrou()` e some na saída (`sbSair`) e quando o cadastro não existe. `getSession()` agora trata **`r.error`** (re-tenta na rede, como o `catch`) além de exceção.
+     - **(c) `document.title` por igreja:** `sbTitulo()` monta **"AGENDA DISTRITAL · <igreja aberta> – Distrito Ivailândia – ANP"** e **"AGENDA DISTRITAL · entrar – …"** enquanto a tela de login está aberta; chamado no `renderTop()`, no `login()` do boot e na restauração. Abas do mesmo navegador deixam de ser todas iguais.
+     - **(d) `verPdf()` embutido (decisão do usuário):** o anexo PDF abre **num modal dentro do app** (`#pdfOvl` + iframe com o blob) — **não cria aba nova**; rodapé com 📥 **Baixar**, ↗ **Abrir em outra aba** (o comportamento antigo, acionado só pelo usuário ou se o iframe falhar — `onerror` → `pdfFalhou()` mostra o aviso) e ✕ **Fechar** (`fechaPdf()` revoga o blob e limpa o iframe). O ESC fecha (`fechaPdf()` entrou no handler do Escape e na lista `algumOvl`).
+     - **(e) Botão ⛶ Tela cheia** na topbar (`#btnFs`; `telaCheia()` + `initTelaCheia()`): Fullscreen API (com alias `webkit`), **esconde a barra do navegador** no celular em horizontal; o rótulo vira "Sair" dentro da tela cheia e o botão **some da topbar** se o navegador não tem a API.
+   - **Testes novos:** `test_aba_body.js` (**26**: título da aba, PDF embutido/fallback/fechar, tela cheia) e `cloud_aba_body.js` (**12**: boot com sessão salva, "sessão expirada", login limpo sem marca, marca refeita no login novo, título com a igreja); `test_oficial_body.js` adaptado (59 → **65**: o Visualizar agora confere o **modal**, não a aba). **Suíte: 37 suítes / 1150 asserções, zerada de falhas.**
+   - **Ainda na sua mão:** passo **(a)** — confirmar em aparelho real se clicar numa aba antiga ainda cai no login mesmo com sessão válida.
 10. **🎨 Destaque (borda azul) no filtro rápido da lateral — ✅ CONCLUÍDO EM 18/10:**
     - *Pedido do usuário (18/10):* "se eu cliquei para marcar todas as agendas nesse filtro, esse botão precisa ficar com a borda azul; se eu cliquei em somente as minhas, precisa ficar a borda em azul".
     - **Implementação:** os 3 botões ganharam `id` (`#qTodos`/`#qNenhum`/`#qMinhas`), CSS `.quick button.on` (borda + texto + fundo em azul) e o estado `S.quick` (`todos`/`nenhum`/`minhas`/`null`), atualizado por `setAll()`/`setMine()` e pintado por **`renderQuick()`** chamado no fim de `renderSide()`. O destaque **acompanha a seleção**: clicar numa agenda na mão tira o que não corresponde mais e reacende sozinho (ex.: marcar tudo de volta → "✔ Todos"); trocar de módulo zera (`switchMod`); sem nenhuma agenda própria, o destaque fica no "Só as minhas" que foi clicado. Bônus: **`pickChurch()` do Admin Local fechado de vez** — antes, se a igreja ainda não estava escolhida (`S.church` null), o cartão de outra igreja passava; agora o papel com igreja fixa (`myChurch`) sempre cai na igreja dele.
@@ -297,13 +302,13 @@ $html = Get-Content -Raw "C:\Users\Altair.farina\Documents\Projeto_ESCALAS\index
 $m = [regex]::Matches($html,'(?s)<script>(.*?)</script>')
 foreach($i in 0..($m.Count-1)){ Set-Content "$env:TEMP\chk$i.js" $m[$i].Groups[1].Value -Encoding UTF8; node --check "$env:TEMP\chk$i.js" }
 
-# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1077 asserções / 34 suítes
-# (821 do protótipo + 8 de tema + 73 Etapa 3 + 18 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed)
+# Testes (em C:\Users\Altair.farina\AppData\Local\Temp\opencode) — total: 1150 asserções / 37 suítes
+# (940 do protótipo + 8 de tema + 91 Etapa 3 + 22 Edge Function + 27 demo-removida + 12 vazamento + 21 autor + 17 pgseed + 12 sessão/título/aba)
 node "$env:TEMP\opencode\test_church.js" test_church_body.js   # igrejas (34)
 node "$env:TEMP\opencode\test_church.js" test_user_body.js     # usuários (55)
 node "$env:TEMP\opencode\test_church.js" test_membro_body.js   # nível membro (19)
 node "$env:TEMP\opencode\test_church.js" test_pastor_body.js   # pastor distrital (16)
-node "$env:TEMP\opencode\test_church.js" test_oficial_body.js # lista de oficiais (59)
+node "$env:TEMP\opencode\test_church.js" test_oficial_body.js # lista de oficiais (65)
 node "$env:TEMP\opencode\test_church.js" test_print_body.js   # impressão: escolha de agendas (28)
 node "$env:TEMP\opencode\test_church.js" test_prog_body.js   # módulo programação (82)
 node "$env:TEMP\opencode\test_church.js" test_assoc_body.js  # agenda associação + rótulos (60)
@@ -325,6 +330,7 @@ node "$env:TEMP\opencode\test_church.js" test_lastdep_body.js # destaque azul da
 node "$env:TEMP\opencode\test_church.js" test_pdfimp_body.js # importador de PDF da Lista de Oficiais (41)
 node "$env:TEMP\opencode\test_church.js" test_az_body.js     # ordem alfabética dos 3 grupos do filtro (17)
 node "$env:TEMP\opencode\test_church.js" test_fala_body.js   # ditado por voz na escala (106)
+node "$env:TEMP\opencode\test_church.js" test_aba_body.js   # título da aba + PDF embutido + tela cheia (26)
 node "$env:TEMP\opencode\test_church.js" test_theme.js                        # tema (8)
 
 # Etapa 3 — gravação (Supabase falso em memória) — 73 asserções
@@ -343,7 +349,10 @@ node "$env:TEMP\opencode\cloud_harness.js" test_vazamento_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_autor_body.js
 node "$env:TEMP\opencode\cloud_harness.js" cloud_pgseed_body.js
 
-# Suíte de 1 só vez (34 suítes | 1077 asserções)
+# Sessão/título/aba: boot, "sessão expirada" e igreja no document.title (12 asserções)
+node "$env:TEMP\opencode\cloud_harness.js" cloud_aba_body.js
+
+# Suíte de 1 só vez (37 suítes | 1150 asserções)
 node "$env:TEMP\opencode\run_all.js"
 
 # Publicar a Edge Function (1x, precisa do Supabase CLI instalado e logado)
