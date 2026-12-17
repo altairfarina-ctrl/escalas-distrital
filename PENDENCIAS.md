@@ -9,9 +9,9 @@
 
 **Registrado em:** 17/12/2026 · **Status:** pronto na branch `feat/prog-data-escala` (main intacta) — **visualizar e aprovar antes de publicar** (sem `git push` / deploy no Vercel sem o aval).
 
-- **O que foi pedido e feito:** unir "Escalas" e "Programação" — escolher uma **data** na barra da Programação, ver o modelo do **dia da semana** correspondente (ou copiar um modelo / criar do zero) e a coluna **Responsável** preenchida com **as escalas daquele dia**, ao vivo (mudou a escala → a programação muda sozinha), com coluna **Observação**, edição inline só da cópia da data (opção "a" decidida pelo usuário), impressão/PDF completos e o modal **🔗 Parâmetros** por programação para ligar atividade ↔ agenda — **o que não for vinculado fica editável na mão** (clique → escala do dia ou nome digitado).
+- **O que foi pedido e feito:** unir "Escalas" e "Programação" — escolher uma **data** na barra da Programação, ver o modelo do **dia da semana** correspondente (ou copiar um modelo / criar do zero) e a coluna **Responsável** preenchida com **as escalas daquele dia**, ao vivo (mudou a escala → a programação muda sozinha), com coluna **Observação**, edição inline só da cópia da data (opção "a" decidida pelo usuário), impressão/PDF completos e o botão **🔗 Vincular** na barra (ao lado de "Nova programação") que abre os parâmetros **de todos os modelos de uma vez** (quarta, domingo, sábado) — parametrizou o modelo, escolhe o dia e **tudo se lista sozinho**; **o que não for vinculado fica editável na mão** (clique → escala do dia ou nome digitado).
 - **Sem mudança de banco:** tudo em `programs.dados` jsonb (campos novos `data`/`orig`/`dia`/`refs`/`o`/`vinc`) — reversível só pela branch.
-- **Testes:** suíte completa verde (**1155** existentes + **71** novos em `test_pgdata_body.js`).
+- **Testes:** suíte completa verde (**1155** existentes + **80** novos em `test_pgdata_body.js` = **1235**).
 - **Para avaliar:** `git checkout feat/prog-data-escala` → abrir o app → aba **Programação** → escolher uma data (ex.: 13/01) → 📋 copiar modelo → clicar em Responsável / 🔗 parâmetros → imprimir. Se **não gostar**: `git checkout main` e nada muda.
 
 ## 1. Excluir escala e manter a digitação anterior — **RESOLVIDA (sem pendência)**
