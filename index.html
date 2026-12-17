@@ -479,6 +479,7 @@ footer .sw input{width:16px;height:16px}
   .pghead .pgo{color:#444!important}
   .oftab tbody tr.pgblk td{background:#14477d!important;color:#fff!important;
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pgadd,.pglink,.pgbadge,.pgph,.pgsel,.pgwd,#pgClrData{display:none!important}   /* só o essencial no papel */
 }
 
 /* ===== lista de oficiais ===== */
@@ -527,6 +528,44 @@ footer .sw input{width:16px;height:16px}
 .btn.prnOpt span{font-weight:800}
 .btn.prnOpt small{font:600 12.5px/1.45 var(--f-body);color:var(--muted)}
 .btn.prnOpt[disabled]{opacity:.5;pointer-events:none}
+
+/* ===== programação: dia escolhido, edição inline, escala (👤) e parâmetros (🔗) ===== */
+.pgsel{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1.5px solid var(--border-2);
+  border-radius:13px;background:var(--field);font-weight:800;color:var(--ink);white-space:nowrap}
+.pgsel input{width:134px;border:none;background:transparent;font:800 14.5px var(--f-body);color:var(--ink);outline:none;padding:0}
+.pgwd{flex:0 0 auto;font:800 12.5px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--blue);
+  background:var(--head-bg);border:1.5px solid var(--border-2);border-radius:999px;padding:7px 12px;white-space:nowrap}
+.pgbadge{font:800 11px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--purple);
+  border:1.5px solid var(--purple);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.pgtab .cObs{width:20%;color:var(--muted);font-weight:600}
+.pgtab .cAcoes{width:46px;text-align:right;white-space:nowrap}
+.pgtab [contenteditable="true"]{cursor:text;border-radius:7px;outline:none}
+.pgtab [contenteditable="true"]:hover{box-shadow:inset 0 0 0 1.5px var(--border-2);background:rgba(47,140,255,.05)}
+.pgtab [contenteditable="true"]:focus{box-shadow:inset 0 0 0 2px var(--blue);background:#fffdf3}
+.pgtab .cRe.pgclik{cursor:pointer}
+.pgtab .cRe.pgclik:hover{background:rgba(47,140,255,.10)}
+.pgph{color:var(--muted);font-weight:600;opacity:.75}
+.pgstale{color:#b45309;font-weight:800}
+.pglink{margin-left:7px;font-size:12px;opacity:.85}
+.pgadd{padding:9px 14px;border-top:1px dashed var(--line)}
+.pgcopy{display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:10px}
+.pgcopy span{font-weight:700;color:var(--ink)}
+.pgcopybtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+/* modal 👤: escalas do dia escolhido */
+.pgpes{max-height:44vh;overflow:auto;border:1px solid var(--border);border-radius:14px;padding:9px;margin-bottom:12px;
+  background:var(--field)}
+.pgpes .pggrp{display:flex;align-items:center;gap:7px;font:800 12px var(--f-display);letter-spacing:.05em;
+  text-transform:uppercase;color:var(--day-name);margin:10px 3px 5px}
+.pgpes .pgdot{width:11px;height:11px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.pgpes .pgesc{display:block;width:100%;text-align:left;margin-bottom:7px;padding:10px 13px;border-radius:11px;
+  border:1.5px solid var(--border-2);background:var(--surface);color:var(--ink);font:600 14.5px var(--f-body);cursor:pointer}
+.pgpes .pgesc:hover{border-color:var(--blue)}
+.pgpes .pgesc.on{border-color:var(--blue);background:rgba(47,140,255,.12);font-weight:800}
+.pgpes .pgaviso{color:var(--muted);font-weight:600;padding:14px 10px;text-align:center}
+.pgavbot{margin-top:9px}
+/* modal 🔗: parâmetros atividade ↔ agenda */
+#pgVincLista .f label{font-weight:700}
+#pgVincLista select{width:100%}
 
 /* ===== responsive ===== */
 @media (max-width:980px){
@@ -909,6 +948,10 @@ footer .sw input{width:16px;height:16px}
       </div>
 
       <div class="oftool">
+        <label class="pgsel" title="Escolher o dia – traz a programação do dia da semana com as escalas lançadas">📅
+          <input type="date" id="pgDiaSel" onchange="pgSetData(this.value)"></label>
+        <span class="pgwd" id="pgWd" style="display:none"></span>
+        <button class="btn mini" id="pgClrData" style="display:none" onclick="pgSetData('')" title="Voltar a ver todas as programações">✕ dia</button>
         <input class="ctl" id="pgBusca" placeholder="🔍 Buscar por título, atividade ou responsável" oninput="renderProg()">
         <div class="grow"></div>
         <button class="btn azul" id="pgNew" onclick="openPg()">＋ Nova programação</button>
@@ -989,6 +1032,39 @@ footer .sw input{width:16px;height:16px}
     <div class="evbtns">
       <button class="btn azul" id="pgSave" onclick="salvarPg()">💾 Cadastrar</button>
       <button class="btn" onclick="closePg()">✕ Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL RESPONSÁVEL (escalas do dia escolhido na barra) ===== -->
+<div class="ovl" id="pgPessOvl" onclick="if(event.target===this)pgPickClose()">
+  <div class="modal">
+    <button class="close" onclick="pgPickClose()">✕</button>
+    <h3 id="pgPessT">👤 Responsável</h3>
+    <p class="sub" id="pgPessSub"></p>
+    <div id="pgPessLista" class="pgpes"></div>
+    <div class="f"><label>Ou digite um nome na mão (sem vínculo com a escala)</label>
+      <input id="pgPessTxt" placeholder="ex.: Pr. Vando"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();pgPickTexto()}"></div>
+    <div class="evbtns">
+      <button class="btn azul" onclick="pgPickTexto()">💾 Usar este nome</button>
+      <button class="btn" onclick="pgPickLimpar()">🧹 Limpar a linha</button>
+      <button class="btn" onclick="pgPickClose()">✕ Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL PARÂMETROS (🔗 ligar atividade à agenda da escala) ===== -->
+<div class="ovl" id="pgVincOvl" onclick="if(event.target===this)closePgVinc()">
+  <div class="modal tall">
+    <button class="close" onclick="closePgVinc()">✕</button>
+    <h3 id="pgVincT">🔗 Parâmetros</h3>
+    <p class="sub" id="pgVincSub"></p>
+    <div id="pgVincLista"></div>
+    <div class="evbtns">
+      <button class="btn roxo" onclick="pgVincDetecta()">✨ Detectar por nome</button>
+      <button class="btn azul" onclick="pgVincSalvar()">💾 Salvar vínculos</button>
+      <button class="btn" onclick="closePgVinc()">✕ Fechar</button>
     </div>
   </div>
 </div>
@@ -2261,6 +2337,168 @@ function renderOf(){
    all.length+' oficial'+(all.length===1?'':'es')+' · '+deps.length+' departamento'+(deps.length===1?'':'s');
 }
 
+/* ---- cópia datada do modelo (opção a: as edições valem só para a data escolhida) ---- */
+function pgCriarInst(mi,silencioso){
+ if(!canAdmin())return semPermissaoPg();
+ const all=pgRows(), m=all[mi];
+ if(!m)return false;
+ if(!PGDATA){toast('Escolha o dia (📅) primeiro');return false}
+ if(all.some(p=>p&&p.data===PGDATA&&(p.orig||p.t)===m.t)){
+   toast('Já existe a cópia de "'+m.t+'" para '+pgDataBR(PGDATA));return false}
+ const inst=JSON.parse(JSON.stringify(m));       // cópia independente: editar não mexe no modelo
+ inst.data=PGDATA; inst.orig=m.t; inst.dia=pgDiaDe(PGDATA);
+ all.push(inst); savePg(); sbPgPush(); renderProg();
+ if(!silencioso)toast('Programação de '+pgDataBR(PGDATA)+' criada a partir de "'+m.t+'" ✔');
+ return inst;
+}
+function openPgEdit(gi){                          // ✏️: com dia escolhida, o modelo primeiro vira cópia do dia
+ if(!canAdmin())return semPermissaoPg();
+ const all=pgRows(), p=all[gi]; if(!p)return false;
+ if(PGDATA&&!p.data){
+   const inst=pgCriarInst(gi,true); if(!inst)return false;
+   return openPg(false,pgRows().indexOf(inst));
+ }
+ return openPg(false,gi);
+}
+/* ---- edição inline das linhas da cópia do dia (horário, atividade, observação) ---- */
+function pgKeyCell(ev){
+ if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();ev.currentTarget.blur()}
+}
+function pgEditCell(gi,k,campo,el){
+ if(!canAdmin()){renderProg();return}
+ const p=pgRows()[gi], it=p&&p.itens&&p.itens[k];
+ if(!it)return;
+ let v=String(el.textContent==null?'':el.textContent).replace(/\s+/g,' ').trim();
+ if(campo==='h'){
+   const t=pgHora(v);
+   if(!t||t.h>23||t.m>59){toast('Horário inválido – use ex.: 08h30');renderProg();return}
+   v=pgNormHora(v);
+ }else if(campo==='a'&&!v){toast('A atividade não pode ficar vazia');renderProg();return}
+ const ant=campo==='o'?(it.o||''):it[campo];
+ if(v===ant)return;                              // não mudou: não redesenha (o clique do vizinho passa)
+ it[campo]=v;
+ savePg(); sbPgPush(); renderProg(); toast('Programação salva ✔');
+}
+function pgAddItem(gi){
+ if(!canAdmin())return semPermissaoPg();
+ const p=pgRows()[gi]; if(!p)return;
+ const its=p.itens||[];
+ const h=its.length?(its[its.length-1].h||'00h00'):'00h00';   // herda o último horário (fica na ordem)
+ p.itens.push({h:h,a:'Nova atividade',r:'',o:''});
+ savePg(); sbPgPush(); renderProg();
+ toast('Atividade adicionada ✔ – clique nela para editar');
+}
+function pgDelItem(gi,k){
+ if(!canAdmin())return semPermissaoPg();
+ const p=pgRows()[gi], it=p&&p.itens&&p.itens[k]; if(!it)return;
+ if(!confirm('Remover a atividade "'+it.a+'" desta programação?'))return;
+ p.itens.splice(k,1);
+ savePg(); sbPgPush(); renderProg(); toast('Atividade removida ✔');
+}
+/* ---- 👤 escolher a escala da linha (ou digitar um nome na mão) ---- */
+function openPgPick(gi,k){
+ if(!canAdmin())return semPermissaoPg();
+ const p=pgRows()[gi], it=p&&p.itens&&p.itens[k]; if(!it)return;
+ if(!PGDATA){toast('Escolha o dia (📅) primeiro – as escalas são por data');return}
+ pgPk={gi:gi,k:k};
+ $('pgPessT').textContent='👤 Responsável · '+it.a;
+ const vinc=pgVincDep(p,it.a);
+ $('pgPessSub').innerHTML='Escalas de <b>'+pgDataBR(PGDATA)+'</b> ('+pgDiaFim(PGDATA)+') – clique para vincular a linha.'+
+   (vinc?'<br>Esta atividade já recebe da agenda <b>'+escOf((D(vinc)||{}).n||vinc)+'</b> pelo parâmetro 🔗 – escolher aqui substitui.':'')+
+   '<br><small>O que não for vinculado pode ser digitado na mão no campo de baixo.</small>';
+ const escs=pgEscalas(PGDATA);
+ if(!escs.length){
+   $('pgPessLista').innerHTML='<div class="pgaviso">Nenhuma escala lançada para '+pgDataBR(PGDATA)+'.'+
+     (canEditAny()?'<div class="pgavbot"><button class="btn azul" onclick="pgNovaEscala()">＋ Lançar escala agora</button></div>':'')+'</div>';
+ }else{
+   const grupos={};
+   escs.forEach(e=>{(grupos[e.dep]=grupos[e.dep]||[]).push(e)});
+   const ids=Object.keys(grupos).sort((a,b)=>azNomes(D(a),D(b)));
+   const sel=it.refs||[];
+   $('pgPessLista').innerHTML=ids.map(id=>{
+     const d=D(id)||{n:id,c:'#888'};
+     return '<div class="pggrp"><span class="pgdot" style="background:'+d.c+'"></span>'+escOf(d.n)+'</div>'+
+       grupos[id].slice().sort((a,b)=>String(a.t||'').localeCompare(String(b.t||''),'pt-BR')).map(e=>{
+         const on=sel.indexOf(e.id)>-1;
+         return '<button class="pgesc'+(on?' on':'')+'" onclick="pgPickEv('+e.id+')"'+
+           (e.an?' title="lançada por '+escOf(e.an)+'"':'')+'>'+escOf(e.t||'(sem texto)')+(on?' ✓':'')+'</button>';
+       }).join('');
+   }).join('');
+ }
+ $('pgPessTxt').value=(it.refs&&it.refs.length)?'':(it.r||'');
+ $('pgPessOvl').classList.add('on');
+}
+function pgPickEv(id){
+ if(!pgPk)return;
+ const p=pgRows()[pgPk.gi], it=p&&p.itens&&p.itens[pgPk.k]; if(!it)return;
+ if(!it.refs)it.refs=[];
+ const ix=it.refs.indexOf(id);
+ if(ix>-1)it.refs.splice(ix,1);
+ else{it.refs.push(id);it.r=''}                  // escolha manual substitui o texto digitado
+ savePg(); sbPgPush(); renderProg(); openPgPick(pgPk.gi,pgPk.k);
+}
+function pgPickTexto(){
+ if(!pgPk)return;
+ const p=pgRows()[pgPk.gi], it=p&&p.itens&&p.itens[pgPk.k]; if(!it)return;
+ const v=($('pgPessTxt').value||'').trim();
+ it.r=v; it.refs=[];
+ savePg(); sbPgPush(); pgPickClose(); renderProg();
+ toast(v?'Responsável definido ✔':'Linha ficou sem responsável ✔');
+}
+function pgPickLimpar(){
+ if(!pgPk)return;
+ const p=pgRows()[pgPk.gi], it=p&&p.itens&&p.itens[pgPk.k]; if(!it)return;
+ it.r=''; it.refs=[];
+ savePg(); sbPgPush(); pgPickClose(); renderProg();
+ toast('Responsável limpo ✔');
+}
+function pgPickClose(){if($('pgPessOvl'))$('pgPessOvl').classList.remove('on');pgPk=null}
+function pgPickRefresh(){if(pgPk&&$('pgPessOvl')&&$('pgPessOvl').classList.contains('on'))openPgPick(pgPk.gi,pgPk.k)}
+function pgNovaEscala(){
+ if(!canEditAny()){toast('Você não tem agenda editável para lançar escalas');return}
+ openEv(null,PGDATA);
+}
+/* ---- 🔗 parâmetros: ligar a atividade a uma agenda (o resto fica manual) ---- */
+function openPgVinc(gi){
+ if(!canAdmin())return semPermissaoPg();
+ const p=pgRows()[gi]; if(!p)return;
+ pgVincGi=gi;
+ const deps=deptList().slice().sort(azNomes);
+ const ats=[], visto=new Set();
+ (p.itens||[]).forEach(it=>{const n=pgNorm(it&&it.a); if(n&&!visto.has(n)){visto.add(n);ats.push(it.a)}});
+ $('pgVincT').textContent='🔗 Parâmetros · '+p.t;
+ $('pgVincSub').innerHTML='Ligue cada atividade a uma agenda: na data escolhida, quem estiver escalado aparece sozinho em '+
+   '<b>Responsável</b> e acompanha as mudanças da escala. <b>O que não for ligado fica livre</b> – clique na linha e escolha ou digite na mão.'+
+   (PGDATA?'':' <br><small>Os vínculos valem para todas as datas desta programação.</small>');
+ $('pgVincLista').innerHTML=ats.length?ats.map(a=>{
+   const v=pgVincDep(p,a);
+   return '<div class="f"><label>'+escOf(a)+'</label><select class="vsel" data-a="'+escOf(a)+'">'+
+     '<option value="">— sem vínculo (manual) —</option>'+
+     deps.map(d=>'<option value="'+escOf(d.id)+'"'+(v===d.id?' selected':'')+'>'+
+       escOf((d.sigla?d.sigla+' · ':'')+d.n)+'</option>').join('')+'</select></div>';
+ }).join(''):'<div class="pgaviso">Esta programação não tem atividades.</div>';
+ $('pgVincOvl').classList.add('on');
+}
+function closePgVinc(){if($('pgVincOvl'))$('pgVincOvl').classList.remove('on');pgVincGi=null}
+function pgVincDetecta(){
+ const deps=deptList(); let n=0;
+ document.querySelectorAll('#pgVincLista .vsel').forEach(s=>{
+   const a=pgNorm(s.dataset.a);
+   const hit=a?deps.find(d=>{const x=pgNorm(d.n);
+     return x&&x.length>2&&(x===a||(a.length>4&&a.indexOf(x)>-1)||(x.length>4&&x.indexOf(a)>-1))}):null;
+   if(hit){s.value=hit.id;n++}
+ });
+ toast(n?n+' atividade(s) ligada(s) pelo nome – confira e salve ✔':'Nenhuma correspondência automática por nome');
+}
+function pgVincSalvar(){
+ if(pgVincGi===null)return;
+ const p=pgRows()[pgVincGi]; if(!p)return closePgVinc();
+ const vinc={};
+ document.querySelectorAll('#pgVincLista .vsel').forEach(s=>{if(s.value)vinc[s.dataset.a]=s.value});
+ p.vinc=vinc;
+ savePg(); sbPgPush(); closePgVinc(); renderProg();
+ toast('Parâmetros salvos ✔');
+}
 /* ---- cadastro (alterar / excluir) ---- */
 function openOf(i){
  if(!canAdmin())return semPermissao();
@@ -2564,6 +2802,8 @@ const PG_SEED=[                      // programação enviada pelo usuário – 
    {b:'Culto Divino',h:'11h30',a:'Hino despedida',r:''}]}
 ];
 let PGSTORE={}, pgEdit=null, PGPRINT=null;
+let PGDATA='';                          // dia escolhido na barra da Programação ('' = ver todas)
+let pgPk=null, pgVincGi=null;           // linha aberta no modal 👤 e programação aberta no 🔗
 
 function pgSeed(){return JSON.parse(JSON.stringify(PG_SEED))}
 function loadPg(){
@@ -2626,12 +2866,56 @@ function pgParse(txt){
  }
  return pgSort(out);
 }
+/* ---- dia escolhido na barra da programação (opção "a": tudo vale só para esta data) ---- */
+const PG_DIAS=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+function pgDiaDe(iso){const a=String(iso||'').split('-').map(Number);
+  return a.length===3?PG_DIAS[new Date(a[0],a[1]-1,a[2]).getDay()]:''}
+function pgDataBR(iso){const a=String(iso||'').split('-');return a.length===3?a[2]+'/'+a[1]+'/'+a[0]:String(iso||'')}
+function pgDiaFim(iso){const d=pgDiaDe(iso);return !d?'':(d==='Domingo'?'Domingo':d.toLowerCase()+'-feira')}
+function pgSetData(v){
+ PGDATA=(v&&/^\d{4}-\d{2}-\d{2}$/.test(String(v)))?String(v):'';
+ if($('pgDiaSel')&&$('pgDiaSel').value!==PGDATA)$('pgDiaSel').value=PGDATA;
+ renderProg();
+}
+function pgEscalas(iso){return (S.EV||[]).filter(e=>e&&e.d===iso)}
+function pgNorm(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
+/* parâmetro 🔗: atividade -> id da agenda; guarda o nome digitado e compara sem acento/caixa */
+function pgVincDep(p,a){
+ if(!p||!p.vinc)return '';
+ const na=pgNorm(a); if(!na)return '';
+ for(const k in p.vinc){if(pgNorm(k)===na)return p.vinc[k]}
+ return '';
+}
+/* RESPONSÁVEL da linha: escala escolhida na mão > texto digitado > parâmetro 🔗 do dia */
+function pgRespInfo(it,p){
+ if(it&&it.refs&&it.refs.length){
+   const evs=it.refs.map(id=>(S.EV||[]).find(x=>x&&x.id===id));
+   const vivos=evs.filter(Boolean);
+   if(vivos.length)return {txt:vivos.map(e=>e.t||'').join(' · '),stale:evs.some(e=>!e)};
+   return {txt:'',stale:true};
+ }
+ if(it&&it.r)return {txt:it.r,stale:false};
+ const dep=p?pgVincDep(p,it&&it.a):'';
+ if(dep&&PGDATA){
+   const evs=pgEscalas(PGDATA).filter(e=>e.dep===dep);
+   if(evs.length)return {txt:evs.map(e=>e.t||'').join(' · '),stale:false};
+ }
+ return {txt:'',stale:false};
+}
+function pgRespTxt(it,p){const i=pgRespInfo(it,p);return i.stale&&!i.txt?'escala removida':i.txt}
 function pgLista(){
  const all=pgRows();
+ let lista=all;
+ if(PGDATA){                            // com dia escolhido: as cópias da data + os modelos do dia da semana
+   const dia=pgDiaDe(PGDATA);
+   const inst=all.filter(p=>p&&p.data===PGDATA);
+   const criadas=new Set(inst.map(p=>p.orig||p.t));
+   lista=inst.concat(all.filter(p=>p&&!p.data&&p.dia===dia&&!criadas.has(p.t)));
+ }
  const q=(($('pgBusca')&&$('pgBusca').value)||'').trim().toLowerCase();
- if(!q)return all;
- return all.filter(p=>(p.t+' '+(p.dia||'')+' '+(p.obs||'')+' '+
-   p.itens.map(i=>(i.b||'')+' '+i.a+' '+(i.r||'')).join(' ')).toLowerCase().indexOf(q)>-1);
+ if(!q)return lista;
+ return lista.filter(p=>(p.t+' '+(p.dia||'')+' '+(p.data||'')+' '+(p.obs||'')+' '+
+   p.itens.map(i=>(i.b||'')+' '+i.a+' '+pgRespTxt(i,p)).join(' ')).toLowerCase().indexOf(q)>-1);
 }
 
 function renderProg(){
@@ -2644,56 +2928,109 @@ function renderProg(){
  $('ttl4').textContent='Programação';
  $('chBadge4').style.display=igrejaTravada()?'':'none';   // evita repetir o nome que já está no topo
  $('chBadge4').textContent=' ⛪ '+ch;
- $('pgInfo').innerHTML='📅 <b>'+all.length+'</b> '+(all.length===1?'programação':'programações')+
-   ' · <b>'+nIt+'</b> '+(nIt===1?'atividade':'atividades')+
-   (q?' · <b>'+base.length+'</b> resultado(s) para “'+escOf(q)+'”':'');
+ // barra do dia escolhido
+ if($('pgDiaSel')&&$('pgDiaSel').value!==PGDATA)$('pgDiaSel').value=PGDATA;
+ const wd=$('pgWd'); if(wd){wd.style.display=PGDATA?'':'none';
+   wd.textContent=PGDATA?pgDiaDe(PGDATA)+' · '+pgDataBR(PGDATA):''}
+ const clr=$('pgClrData'); if(clr)clr.style.display=PGDATA?'':'none';
+ let info;
+ if(PGDATA){
+   info='📅 <b>'+pgDataBR(PGDATA)+'</b> · '+pgDiaFim(PGDATA)+
+     ' · <b>'+base.length+'</b> '+(base.length===1?'programação':'programações')+
+     ' · <b>'+pgEscalas(PGDATA).length+'</b> escala(s) lançada(s) neste dia';
+   if(q)info+=' · <b>'+base.length+'</b> resultado(s) para “'+escOf(q)+'”';
+ }else{
+   info='📅 <b>'+all.length+'</b> '+(all.length===1?'programação':'programações')+
+     ' · <b>'+nIt+'</b> '+(nIt===1?'atividade':'atividades')+
+     (q?' · <b>'+base.length+'</b> resultado(s) para “'+escOf(q)+'”':'');
+ }
+ $('pgInfo').innerHTML=info;
  $('pgNew').style.display=adm?'':'none';
  $('pgPaste').style.display=adm?'':'none';
 
  let h='';
  if(!vis.length){
-   h='<div class="ofemp">'+(all.length
-     ? '🔍 Nenhuma programação encontrada para “'+escOf(q)+'”.'
-     : '📅 Nenhuma programação cadastrada nesta igreja ainda.'+
+   if(PGDATA&&!q){                       // dia escolhido sem programação copiada ainda
+     const modelos=all.filter(p=>p&&!p.data);
+     h='<div class="ofemp">📅 Nenhuma programação para <b>'+pgDiaFim(PGDATA)+', '+pgDataBR(PGDATA)+'</b>.'+
+       (adm?'<div class="pgcopy"><span>Copiar um modelo existente:</span><div class="pgcopybtns">'+
+         (modelos.length?modelos.map(p=>'<button class="btn roxo" onclick="pgCriarInst('+all.indexOf(p)+')">📋 '+escOf(p.t)+'</button>').join('')
+                        :'<small>nenhum modelo cadastrado</small>')+
+         '</div></div><div><button class="btn azul" onclick="openPg()">＋ Criar do zero</button></div>':'')+
+       '</div>';
+   }else if(all.length){
+     h='<div class="ofemp">🔍 Nenhuma programação encontrada para “'+escOf(q)+'”.</div>';
+   }else{
+     h='<div class="ofemp">📅 Nenhuma programação cadastrada nesta igreja ainda.'+
        (adm?'<div><button class="btn azul" onclick="openPg()">＋ Cadastrar a primeira</button> '+
-            '<button class="btn roxo" onclick="openPg(true)">📥 Colar do Excel</button></div>':''))+'</div>';
+            '<button class="btn roxo" onclick="openPg(true)">📥 Colar do Excel</button></div>':'')+'</div>';
+   }
  }else{
    h=vis.map(p=>{
      const gi=all.indexOf(p), its=pgSort(p.itens);
+     const eD=!!(PGDATA&&p.data===PGDATA);              // é a cópia datada que está na tela
+     const comObs=eD||p.itens.some(it=>it&&(it.o||(it.refs&&it.refs.length)));
+     const ed=adm&&eD;                                  // edição inline só na cópia do dia (opção a)
+     const ncol=3+(comObs?1:0)+(ed?1:0);
      let rows='', bAnt='\u0001';
      for(const it of its){
-       if(it.b&&it.b!==bAnt){bAnt=it.b;rows+='<tr class="pgblk"><td colspan="3">'+escOf(it.b)+'</td></tr>'}
+       const k=p.itens.indexOf(it);
+       if(it.b&&it.b!==bAnt){bAnt=it.b;rows+='<tr class="pgblk"><td colspan="'+ncol+'">'+escOf(it.b)+'</td></tr>'}
        else if(!it.b)bAnt='\u0001';
-       rows+='<tr><td class="cH">'+escOf(it.h)+'</td><td class="cAt">'+escOf(it.a)+'</td>'+
-             '<td class="cRe">'+escOf(it.r||'')+'</td></tr>';
+       const edc=f=>ed?' contenteditable="true" onblur="pgEditCell('+gi+','+k+',\''+f+'\',this)" onkeydown="pgKeyCell(event)"':'';
+       const ri=pgRespInfo(it,p);
+       let resp=ri.stale?'<span class="pgstale" title="A escala vinculada foi excluída – clique para reatribuir">⚠ escala removida</span>':escOf(ri.txt);
+       if(!ri.txt&&!ri.stale&&ed)resp='<span class="pgph">👤 escolher</span>';
+       const vinc=pgVincDep(p,it.a);
+       rows+='<tr>'+
+         '<td class="cH"'+edc('h')+'>'+escOf(it.h)+'</td>'+
+         '<td class="cAt"'+edc('a')+'>'+escOf(it.a)+
+           (vinc?'<span class="pglink" title="Vinculada à agenda '+escOf((D(vinc)||{}).n||vinc)+' (parâmetro 🔗)">🔗</span>':'')+'</td>'+
+         '<td class="cRe'+(adm?' pgclik':'')+'"'+(adm?' onclick="openPgPick('+gi+','+k+')" title="Clique para escolher uma escala do dia ou digitar um nome"':'')+'>'+resp+'</td>'+
+         (comObs?'<td class="cObs"'+edc('o')+'>'+escOf(it.o||'')+'</td>':'')+
+         (ed?'<td class="cAcoes"><button class="btn mini del" title="Remover atividade" onclick="pgDelItem('+gi+','+k+')">🗑</button></td>':'')+
+         '</tr>';
      }
+     let acts='';
+     if(adm){
+       acts+='<button class="btn mini azul" title="Parâmetro: ligar atividades às agendas das escalas" onclick="openPgVinc('+gi+')">🔗</button> ';
+       if(!p.data&&PGDATA)acts+='<button class="btn mini" title="Cria a cópia deste dia – o modelo não muda" onclick="pgCriarInst('+gi+')">📋 Usar em '+pgDataBR(PGDATA)+'</button> ';
+       acts+='<button class="btn mini azul" title="Alterar" onclick="openPgEdit('+gi+')">✏️</button> ';
+       if(!(PGDATA&&!p.data))acts+='<button class="btn mini del" title="Excluir" onclick="delPg('+gi+')">🗑</button> ';
+     }
+     acts+='<button class="btn mini" title="Imprimir só esta programação" onclick="imprimirProg('+gi+')">🖨</button>';
+     const badge=(p.data&&PGDATA)?'<span class="pgbadge"'+(p.orig?' title="cópia do modelo '+escOf(p.orig)+'"':'')+'>🗓 dia específico</span>':'';
      return '<div class="pgcard">'+
-      '<div class="pghead"><div class="pgttl"><b>'+escOf(p.t)+'</b><span class="pgq">'+pgQuando(p)+'</span>'+
+      '<div class="pghead"><div class="pgttl"><b>'+escOf(p.t)+'</b><span class="pgq">'+pgQuando(p)+'</span>'+badge+
         (p.obs?'<span class="pgo">'+escOf(p.obs)+'</span>':'')+'</div>'+
-      '<div class="pgacts">'+
-        (adm?'<button class="btn mini azul" title="Alterar" onclick="openPg(false,'+gi+')">✏️</button> '+
-             '<button class="btn mini del" title="Excluir" onclick="delPg('+gi+')">🗑</button> ':'')+
-        '<button class="btn mini" title="Imprimir só esta programação" onclick="imprimirProg('+gi+')">🖨</button>'+
-      '</div></div>'+
-      '<table class="oftab pgtab"><thead><tr><th>Horário</th><th>Atividade</th><th>Responsável</th></tr></thead>'+
-      '<tbody>'+rows+'</tbody></table></div>';
+      '<div class="pgacts">'+acts+'</div></div>'+
+      '<table class="oftab pgtab"><thead><tr><th>Horário</th><th>Atividade</th><th>Responsável</th>'+
+        (comObs?'<th>Observação</th>':'')+(ed?'<th></th>':'')+'</tr></thead>'+
+      '<tbody>'+rows+'</tbody></table>'+
+      (ed?'<div class="pgadd"><button class="btn mini" onclick="pgAddItem('+gi+')">＋ Adicionar atividade</button></div>':'')+
+      '</div>';
    }).join('');
  }
  $('pgWrap').innerHTML=h;
  $('pgPrintCh').textContent=ch;
  $('pgPrintSub').textContent=vis.length+' programação'+(vis.length===1?'':'ões')+' · '+
    vis.reduce((s,p)=>s+p.itens.length,0)+' atividade(s) · '+
-   (PGPRINT===null?'todas as visíveis':'só a escolhida')+' · Programação impressa em '+
+   (PGPRINT===null?'todas as visíveis':'só a escolhida')+
+   (PGDATA?' · dia '+pgDataBR(PGDATA):'')+' · Programação impressa em '+
    new Date().toLocaleDateString('pt-BR');
 }
-
 /* ---- cadastro (alterar / excluir) ---- */
 function openPg(paste,i){
  if(!canAdmin())return semPermissaoPg();
  pgEdit=(i===undefined||i===null)?null:i;
  $('pgT').textContent=pgEdit===null?'＋ Nova programação':'✏️ Alterar programação';
  $('pgSave').innerHTML=pgEdit===null?'💾 Cadastrar':'💾 Salvar alterações';
- if(pgEdit===null){$('pgTitulo').value='';$('pgDia').value='Domingo';$('pgData').value='';$('pgItens').value='';}
+ if(pgEdit===null){                              // com dia escolhido na barra, a nova já nasce datada
+   $('pgTitulo').value='';
+   $('pgDia').value=PGDATA?pgDiaDe(PGDATA):'Domingo';
+   $('pgData').value=PGDATA||'';
+   $('pgItens').value='';
+ }
  else{
    const p=pgRows()[pgEdit]; if(!p)return false;
    $('pgTitulo').value=p.t; $('pgDia').value=p.dia||'Domingo';
@@ -2718,7 +3055,19 @@ function salvarPg(){
  if(!itens.length){toast('Nenhuma atividade com horário – confira as linhas');return false}
  const novo=(pgEdit===null), all=pgRows();
  if(novo)all.push({t:t,dia:dia,data:data,obs:'',itens:itens});
- else{const p=all[pgEdit]; if(!p)return false; p.t=t;p.dia=dia;p.data=data;p.itens=itens}
+ else{
+   const p=all[pgEdit]; if(!p)return false;
+   const velhos=p.itens||[];
+   itens.forEach((n,ix)=>{                        // preserva vínculos (refs) e observações das linhas
+     if(n.refs&&n.refs.length)return;
+     const o=velhos.find(x=>x&&pgNorm(x.a)===pgNorm(n.a))||(itens.length===velhos.length?velhos[ix]:null);
+     if(!o)return;
+     if(o.refs&&o.refs.length)n.refs=o.refs.slice();
+     if(!n.o&&o.o)n.o=o.o;
+     if(!n.r&&o.r)n.r=o.r;
+   });
+   p.t=t;p.dia=dia;p.data=data;p.itens=itens;    // p.vinc (parâmetro 🔗) fica como está
+ }
  savePg();closePg();renderProg();sbPgPush();
  toast(novo?'Programação cadastrada ✔':'Programação alterada ✔');
  return true;
@@ -2726,7 +3075,9 @@ function salvarPg(){
 function delPg(i){
  if(!canAdmin())return semPermissaoPg();
  const all=pgRows(), p=all[i]; if(!p)return false;
- if(!confirm('Excluir a programação "'+p.t+'"?\n\nEssa ação não pode ser desfeita.'))return false;
+ const msg=p.data?'Excluir a programação "'+p.t+'" ('+pgDataBR(p.data)+')?\n\nEssa ação não pode ser desfeita.'
+   :'Excluir a programação "'+p.t+'"?\n\nEssa ação não pode ser desfeita.';
+ if(!confirm(msg))return false;
  all.splice(i,1);savePg();renderProg();sbPgPush();toast('Programação excluída ✔');return true;
 }
 
@@ -3477,7 +3828,9 @@ async function salvarEv(){
   S.on.add(novoDep);
   nota=' — a agenda '+(D(novoDep)?D(novoDep).n:novoDep)+' estava oculta no filtro, liguei para você ver';
  }
- closeEv();renderSide();renderCal();toast('Escala salva ✔'+lembrete+nota+avisoAutor);
+ closeEv();renderSide();renderCal();
+ if(S.mod==='programacao'){renderProg();pgPickRefresh()}      // a programação do dia acompanha a escala
+ toast('Escala salva ✔'+lembrete+nota+avisoAutor);
 }
 async function excluirEv(){
  const id=$('evOvl').dataset.id;
@@ -3491,7 +3844,9 @@ async function excluirEv(){
  if(sbAtivo()&&!await sbEnvia('excluir a escala',()=>SB.from('events').delete().eq('id',Number(id))))return;
  const ix=S.EV.findIndex(x=>x.id==id); if(ix>-1)S.EV.splice(ix,1);   // apaga no lugar: mantém o link com a lista da igreja
  if(dist)removeCompartilhado(alvo);
- closeEv();renderCal();toast(dist?'Escala excluída de todas as igrejas':'Escala excluída');
+ closeEv();renderCal();
+ if(S.mod==='programacao'){renderProg();pgPickRefresh()}      // a programação do dia acompanha a escala
+ toast(dist?'Escala excluída de todas as igrejas':'Escala excluída');
 }
 function imprimir(){renderTop();if(S.mod==='oficiais')renderOf();if(S.mod==='programacao')renderProg();window.print()}
 
@@ -3734,8 +4089,8 @@ function sbBoot(){
 
 
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){closeEv();closeChurch();closeOf();closePaste();closePg();closePrn();fechaPdf();$('depOvl').classList.remove('on');closeUsers()}
- const algumOvl=['loginOvl','evOvl','chOvl','ofOvl','ofPasteOvl','pgOvl','prnOvl','pdfOvl','depOvl','userOvl'].some(id=>$(id)&&$(id).classList.contains('on'));
+ if(e.key==='Escape'){closeEv();closeChurch();closeOf();closePaste();closePg();pgPickClose();closePgVinc();closePrn();fechaPdf();$('depOvl').classList.remove('on');closeUsers()}
+ const algumOvl=['loginOvl','evOvl','chOvl','ofOvl','ofPasteOvl','pgOvl','pgPessOvl','pgVincOvl','prnOvl','pdfOvl','depOvl','userOvl'].some(id=>$(id)&&$(id).classList.contains('on'));
  if(algumOvl)return;
  if(S.mod==='oficiais'||S.mod==='programacao')return;      // setas não navegam o mês nas listas
  if(e.key==='ArrowLeft')nav(-1);
