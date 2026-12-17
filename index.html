@@ -295,8 +295,8 @@ body.semSide .layout{grid-template-columns:1fr}      /* sem sidebar o conteúdo 
 .toolbar #btnNew{flex:1 1 auto;min-height:48px;padding:9px 28px;font-size:18px;gap:9px;
   justify-content:center;box-shadow:0 4px 16px rgba(139,92,246,.28)}
 .toolbar #btnNew:hover{box-shadow:0 6px 20px rgba(139,92,246,.4)}
-/* grupo da direita (Exibição, tema e zoom) encostado na borda, com os itens centralizados entre si */
-.toolbar #btnExib,.toolbar #btnTheme,.toolbar .zoomctl{margin-left:auto}
+/* grupo da direita (Exibição e zoom) encostado na borda, com os itens centralizados entre si */
+.toolbar #btnExib,.toolbar .zoomctl{margin-left:auto}
 /* "Exibição da grade": o seletor de dias abre num painel da própria barra (não ocupa a lateral) */
 #btnExib{font-size:14px}
 #exibBox{position:absolute;top:calc(100% + 9px);right:0;z-index:40;display:none;
@@ -541,7 +541,7 @@ footer .sw input{width:16px;height:16px}
 .pgtab .cAcoes{width:46px;text-align:right;white-space:nowrap}
 .pgtab [contenteditable="true"]{cursor:text;border-radius:7px;outline:none}
 .pgtab [contenteditable="true"]:hover{box-shadow:inset 0 0 0 1.5px var(--border-2);background:rgba(47,140,255,.05)}
-.pgtab [contenteditable="true"]:focus{box-shadow:inset 0 0 0 2px var(--blue);background:#fffdf3}
+.pgtab [contenteditable="true"]:focus{box-shadow:inset 0 0 0 2px var(--blue);background:transparent}  /* sem fundo: vale em qualquer tema */
 .pgtab .cRe.pgclik{cursor:pointer}
 .pgtab .cRe.pgclik:hover{background:rgba(47,140,255,.10)}
 .pgph{color:var(--muted);font-weight:600;opacity:.75}
@@ -598,9 +598,7 @@ footer .sw input{width:16px;height:16px}
   /* linha 1: botões compactos (só o ícone) à direita */
   .topbar>.btn{order:4;min-height:38px;padding:7px 11px;flex:0 0 auto}
   .topbar .btn.ctlLook{min-height:38px;border-radius:12px}   /* mantém o visual neutro no celular */
-  .topbar>.btn .btxt{display:none}          /* no celular vira botão de ícone */
-  /* tema e zoom moram na toolbar (barra do mês) – também compactos no celular */
-  .toolbar>.btn #btnThemeTxt{display:none}
+  .topbar>.btn .btxt{display:none}          /* no celular vira botão de ícone (inclusive o tema) */
   .topbar .btnPerfil{order:5;display:inline-flex}   /* 👤 abre o menu de perfil */
   .topbar>.linksWrap{order:4;flex:0 0 auto}         /* 🔗 Links Externos na linha 1, só o ícone */
   .linksWrap .btn{min-height:38px;padding:7px 11px}
@@ -805,6 +803,9 @@ footer .sw input{width:16px;height:16px}
   </div>
   <div class="grow"></div>
   <select class="ctl" id="chSel" title="Igreja" onchange="selChurch(this.value)"></select>
+  <button class="btn azul ctlLook" id="btnTheme" onclick="cycleTheme()"
+    title="Tema da interface: automático (segue o sistema), escuro ou claro">
+    <span class="bico" id="btnThemeIco">💻</span><span class="btxt" id="btnThemeTxt">Automático</span></button>
   <button class="btn azul ctlLook" onclick="abrirImpressao()" title="Imprimir / PDF">
     <span class="bico">🖨</span><span class="btxt">Imprimir / PDF</span></button>
   <button class="btn ctlLook" id="btnFs" onclick="telaCheia()" title="Tela cheia – esconde a barra do navegador (bom no celular em horizontal)">
@@ -882,9 +883,6 @@ footer .sw input{width:16px;height:16px}
         <div class="grow"></div>
         <button class="btn roxo" id="btnNew" onclick="novoRapido()">＋ Nova escala</button>
         <div class="grow"></div>
-        <button class="btn azul ctlLook" id="btnTheme" onclick="cycleTheme()"
-          title="Tema da interface: automático (segue o sistema), escuro ou claro">
-          <span class="bico" id="btnThemeIco">💻</span><span class="btxt" id="btnThemeTxt">Automático</span></button>
         <button class="btn azul ctlLook" id="btnExib" onclick="toggleExib(event)"
           title="Exibição da grade">🗒 Exibição</button>
         <div id="exibBox">
@@ -2511,6 +2509,7 @@ function pgVincChip(btn){
  pgVincGrava();
 }
 function pgVincDetecta(){
+ if(!canAdmin())return semPermissaoPg();
  const deps=deptList(); let n=0;
  document.querySelectorAll('#pgVincLista .chips').forEach(g=>{
    const a=pgNorm(g.dataset.a);
@@ -2524,6 +2523,7 @@ function pgVincDetecta(){
  else toast('Nenhuma correspondência automática por nome');
 }
 function pgVincGrava(){
+ if(!canAdmin())return semPermissaoPg();
  const all=pgRows(), novos={};
  document.querySelectorAll('#pgVincLista .chips').forEach(g=>{
    const gi=+g.dataset.pg; if(!all[gi])return;
@@ -2919,6 +2919,15 @@ function pgSetData(v){
  renderProg();
 }
 function pgEscalas(iso){return (S.EV||[]).filter(e=>e&&e.d===iso)}
+function pgHoje(){const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pgDataEscala(p){                 // data usada para buscar as escalas do vínculo
+ if(PGDATA)return PGDATA;                 // dia escolhido na barra
+ if(p&&p.data)return p.data;              // cópia datada: a própria data, mesmo em "ver todas"
+ const h=pgHoje();
+ if(p&&p.dia&&pgDiaDe(h)===p.dia)return h;// modelo: hoje, se hoje for o dia dele
+ return '';                               // sem data: sem gente – a linha mostra a agenda vinculada
+}
 function pgNorm(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
 /* parâmetro 🔗: atividade -> id da agenda; guarda o nome digitado e compara sem acento/caixa */
 function pgVincDeps(p,a){                           // agendas marcadas da atividade (aceita valor antigo: string)
@@ -2943,18 +2952,19 @@ function pgVincDep(p,a){return pgVincDeps(p,a)[0]||''}
 /* RESPONSÁVEL da linha: escala escolhida na mão > texto digitado > parâmetro 🔗 do dia */
 function pgRespInfo(it,p){
  const deps=p?pgVincDeps(p,it&&it.a):[];            // agendas marcadas no 🔗 (podem ser várias)
+ const iso=p?pgDataEscala(p):'';                    // data de referência do vínculo
  if(it&&it.refs&&it.refs.length){
    const evs=it.refs.map(id=>(S.EV||[]).find(x=>x&&x.id===id));
    const vivos=evs.filter(Boolean);
-   if(vivos.length)return {txt:vivos.map(e=>e.t||'').join(' · '),stale:evs.some(e=>!e),deps:deps};
-   return {txt:'',stale:true,deps:deps};
+   if(vivos.length)return {txt:vivos.map(e=>e.t||'').join(' · '),stale:evs.some(e=>!e),deps:deps,iso:iso};
+   return {txt:'',stale:true,deps:deps,iso:iso};
  }
- if(it&&it.r)return {txt:it.r,stale:false,deps:deps};
- if(deps.length&&PGDATA){
-   const evs=pgEscalas(PGDATA).filter(e=>deps.indexOf(e.dep)>-1);
-   if(evs.length)return {txt:evs.map(e=>e.t||'').join(' · '),stale:false,deps:deps};
+ if(it&&it.r)return {txt:it.r,stale:false,deps:deps,iso:iso};
+ if(deps.length&&iso){
+   const evs=pgEscalas(iso).filter(e=>deps.indexOf(e.dep)>-1);
+   if(evs.length)return {txt:evs.map(e=>e.t||'').join(' · '),stale:false,deps:deps,iso:iso};
  }
- return {txt:'',stale:false,deps:deps};
+ return {txt:'',stale:false,deps:deps,iso:iso};
 }
 function pgRespTxt(it,p){const i=pgRespInfo(it,p);return i.stale&&!i.txt?'escala removida':i.txt}
 function pgLista(){
@@ -3035,11 +3045,18 @@ function renderProg(){
        const edc=f=>ed?' contenteditable="true" onblur="pgEditCell('+gi+','+k+',\''+f+'\',this)" onkeydown="pgKeyCell(event)"':'';
        const ri=pgRespInfo(it,p);
        let resp=ri.stale?'<span class="pgstale" title="A escala vinculada foi excluída – clique para reatribuir">⚠ escala removida</span>':escOf(ri.txt);
-       if(!ri.txt&&!ri.stale&&ed){
+       if(!ri.txt&&!ri.stale&&(ed||ri.deps.length)){
          const nomes=(ri.deps||[]).map(d=>(D(d)||{}).n||d).join(', ');
-         resp='<span class="pgph" title="'+(nomes
-           ?'Agenda '+escOf(nomes)+' – nenhuma escala em '+pgDataBR(PGDATA)+'. Clique para escolher outra ou lançar a escala'
-           :'Sem vínculo – clique para escolher uma escala do dia ou digitar um nome')+'">👤 escolher</span>';
+         if(ed){
+           resp='<span class="pgph" title="'+(nomes
+             ?'Agenda '+escOf(nomes)+' – nenhuma escala em '+pgDataBR(PGDATA)+'. Clique para escolher outra ou lançar a escala'
+             :'Sem vínculo – clique para escolher uma escala do dia ou digitar um nome')+'">👤 escolher</span>';
+         }else{
+           resp='<span class="pgph" title="'+(ri.iso
+             ?'Agenda '+escOf(nomes)+' – nenhuma escala em '+pgDataBR(ri.iso)
+             :'Vinculada às agendas '+escOf(nomes)+' – escolha o dia (📅) para ver quem está escalado')+'">'+
+             (ri.iso?'':'→ ')+escOf(nomes)+'</span>';
+         }
        }
        const vincDeps=ri.deps||[];
        rows+='<tr>'+
