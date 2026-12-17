@@ -566,7 +566,16 @@ footer .sw input{width:16px;height:16px}
 /* modal 🔗: parâmetros atividade ↔ agenda */
 #pgVincLista .f label{font-weight:700}
 #pgVincLista select{width:100%}
-#pgVincLista .f{margin-bottom:9px}
+#pgVincLista .f{margin-bottom:11px}
+#pgVincLista .f label{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;
+  border:1.5px solid var(--border-2);background:var(--surface);color:var(--ink);
+  font:700 12.5px var(--f-body);cursor:pointer}
+.chip:hover{border-color:var(--blue)}
+.chip.on{border-color:var(--blue);background:rgba(47,140,255,.16);font-weight:800}
+.chip .pgdot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.vincok{margin-right:auto;font-weight:700;color:var(--muted);align-self:center}
 .vincgrp{display:flex;align-items:baseline;gap:9px;font:800 13px var(--f-display);letter-spacing:.04em;
   text-transform:uppercase;color:var(--day-name);margin:16px 2px 8px;padding-bottom:6px;
   border-bottom:1.5px solid var(--line)}
@@ -1068,8 +1077,8 @@ footer .sw input{width:16px;height:16px}
     <p class="sub" id="pgVincSub"></p>
     <div id="pgVincLista"></div>
     <div class="evbtns">
+      <span id="pgVincOk" class="vincok"></span>
       <button class="btn roxo" onclick="pgVincDetecta()">✨ Detectar por nome</button>
-      <button class="btn azul" onclick="pgVincSalvar()">💾 Salvar</button>
       <button class="btn" onclick="closePgVinc()">✕ Fechar</button>
     </div>
   </div>
@@ -2409,9 +2418,9 @@ function openPgPick(gi,k){
  if(!PGDATA){toast('Escolha o dia (📅) primeiro – as escalas são por data');return}
  pgPk={gi:gi,k:k};
  $('pgPessT').textContent='👤 Responsável · '+it.a;
- const vinc=pgVincDep(p,it.a);
+ const vincDeps=pgVincDeps(p,it.a);
  $('pgPessSub').innerHTML='Escalas de <b>'+pgDataBR(PGDATA)+'</b> ('+pgDiaFim(PGDATA)+') – clique para vincular a linha.'+
-   (vinc?'<br>Esta atividade já recebe da agenda <b>'+escOf((D(vinc)||{}).n||vinc)+'</b> pelo parâmetro 🔗 – escolher aqui substitui.':'')+
+   (vincDeps.length?'<br>Esta atividade já recebe das agendas <b>'+escOf(vincDeps.map(d=>(D(d)||{}).n||d).join(', '))+'</b> pelo parâmetro 🔗 – escolher aqui substitui.':'')+
    '<br><small>O que não for vinculado pode ser digitado na mão no campo de baixo.</small>';
  const escs=pgEscalas(PGDATA);
  if(!escs.length){
@@ -2465,16 +2474,16 @@ function pgNovaEscala(){
  if(!canEditAny()){toast('Você não tem agenda editável para lançar escalas');return}
  openEv(null,PGDATA);
 }
-/* ---- 🔗 Vincular: parâmetros dos MODELOS (quarta, domingo, sábado…) de uma vez ---- */
+/* ---- 🔗 Vincular: parâmetros dos MODELOS (quarta, domingo, sábado…); VÁRIAS agendas; salva automático ---- */
 function openPgVinc(){
  if(!canAdmin())return semPermissaoPg();
  const all=pgRows();
- const lista=all.filter(p=>p&&(!p.orig||!all.some(m=>m&&!m.data&&m.t===p.orig))); // modelos + datas especiais; cópias herdam do modelo
+ const lista=all.filter(p=>p&&(!p.orig||!all.some(m=>m&&m.t===p.orig&&!m.orig))); // modelos + datas especiais; cópias herdam do modelo
  const deps=deptList().slice().sort(azNomes);
  $('pgVincT').textContent='🔗 Vincular atividades às escalas';
- $('pgVincSub').innerHTML='Em cada programa, ligue a atividade à agenda da escala: ao escolher o dia, o '+
-   '<b>Responsável</b> é preenchido sozinho com as escalas daquele dia e acompanha as mudanças. '+
-   '<b>O que não for vinculado continua livre</b> – clique na linha e escreva na mão.'+
+ $('pgVincSub').innerHTML='Marque as agendas de cada atividade – <b>pode marcar várias</b>: ao escolher o dia, o '+
+   '<b>Responsável</b> recebe quem estiver escalado em <b>qualquer uma</b> das agendas marcadas. '+
+   '<b>O que não marcar fica livre</b> – clique na linha e escreva na mão. <b>Salva automaticamente</b> a cada marcação.'+
    (PGDATA?'<br><small>Na data '+pgDataBR(PGDATA)+' as cópias do dia herdam estes vínculos.</small>':'');
  let h='';
  lista.forEach(p=>{
@@ -2484,42 +2493,52 @@ function openPgVinc(){
    if(!ats.length)return;
    h+='<div class="vincgrp"><b>'+escOf(p.t)+'</b><span class="pgq">'+pgQuando(p)+'</span></div>'+
      ats.map(a=>{
-       const v=pgVincDep(p,a);
-       return '<div class="f"><label>'+escOf(a)+'</label><select class="vsel" data-pg="'+gi+'" data-a="'+escOf(a)+'">'+
-         '<option value="">— sem vínculo (manual) —</option>'+
-         deps.map(d=>'<option value="'+escOf(d.id)+'"'+(v===d.id?' selected':'')+'>'+
-           escOf((d.sigla?d.sigla+' · ':'')+d.n)+'</option>').join('')+'</select></div>';
+       const marc=pgVincDeps(p,a);
+       return '<div class="f"><label>'+escOf(a)+'</label><div class="chips" data-pg="'+gi+'" data-a="'+escOf(a)+'">'+
+         deps.map(d=>'<button type="button" class="chip'+(marc.indexOf(d.id)>-1?' on':'')+'" data-dep="'+escOf(d.id)+'" '+
+           'onclick="pgVincChip(this)"><span class="pgdot" style="background:'+d.c+'"></span>'+
+           escOf((d.sigla?d.sigla+' · ':'')+d.n)+'</button>').join('')+'</div></div>';
      }).join('');
  });
  $('pgVincLista').innerHTML=h||'<div class="pgaviso">Nenhuma programação para parametrizar.</div>';
+ $('pgVincOk').textContent='✔ salva automático a cada marcação';
  $('pgVincOvl').classList.add('on');
 }
 function closePgVinc(){if($('pgVincOvl'))$('pgVincOvl').classList.remove('on')}
+function pgVincChip(btn){
+ if(!canAdmin())return semPermissaoPg();
+ btn.classList.toggle('on');
+ pgVincGrava();
+}
 function pgVincDetecta(){
  const deps=deptList(); let n=0;
- document.querySelectorAll('#pgVincLista .vsel').forEach(s=>{
-   const a=pgNorm(s.dataset.a);
+ document.querySelectorAll('#pgVincLista .chips').forEach(g=>{
+   const a=pgNorm(g.dataset.a);
    const hit=a?deps.find(d=>{const x=pgNorm(d.n);
      return x&&x.length>2&&(x===a||(a.length>4&&a.indexOf(x)>-1)||(x.length>4&&x.indexOf(a)>-1))}):null;
-   if(hit){s.value=hit.id;n++}
+   if(!hit)return;
+   const chip=g.querySelector('.chip[data-dep="'+hit.id+'"]');
+   if(chip&&!chip.classList.contains('on')){chip.classList.add('on');n++}
  });
- toast(n?n+' atividade(s) ligada(s) pelo nome – confira e salve ✔':'Nenhuma correspondência automática por nome');
+ if(n){pgVincGrava();toast(n+' atividade(s) ligada(s) pelo nome ✔')}
+ else toast('Nenhuma correspondência automática por nome');
 }
-function pgVincSalvar(){
+function pgVincGrava(){
  const all=pgRows(), novos={};
- document.querySelectorAll('#pgVincLista .vsel').forEach(s=>{
-   const gi=+s.dataset.pg; if(!all[gi])return;
+ document.querySelectorAll('#pgVincLista .chips').forEach(g=>{
+   const gi=+g.dataset.pg; if(!all[gi])return;
    if(!novos[gi])novos[gi]={};
-   if(s.value)novos[gi][s.dataset.a]=s.value;
+   const on=Array.prototype.slice.call(g.querySelectorAll('.chip.on')).map(c=>c.dataset.dep).filter(Boolean);
+   if(on.length)novos[gi][g.dataset.a]=on;        // sem marcação: a atividade sai do vínculo
  });
  let n=0;
  Object.keys(novos).forEach(gi=>{
-   const p=all[gi];
+   const p=all[gi]; if(!p)return;
    p.vinc=novos[gi]; n++;
-   if(!p.data)all.forEach(q=>{if(q&&q.orig===p.t)delete q.vinc});   // cópia do dia herda sempre do modelo
+   if(!p.orig)all.forEach(q=>{if(q&&q.orig===p.t)delete q.vinc});   // cópia do dia herda do modelo
  });
- savePg(); sbPgPush(); closePgVinc(); renderProg();
- toast(n?n+' programa(s) parametrizado(s) ✔':'Parâmetros salvos ✔');
+ savePg(); sbPgPush(); renderProg();
+ const ok=$('pgVincOk'); if(ok)ok.textContent='✔ salvo ('+n+' programa(s))';
 }
 /* ---- cadastro (alterar / excluir) ---- */
 function openOf(i){
@@ -2902,32 +2921,40 @@ function pgSetData(v){
 function pgEscalas(iso){return (S.EV||[]).filter(e=>e&&e.d===iso)}
 function pgNorm(s){return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
 /* parâmetro 🔗: atividade -> id da agenda; guarda o nome digitado e compara sem acento/caixa */
-function pgVincDep(p,a){
- if(!p)return '';
- const na=pgNorm(a); if(!na)return '';
- const busca=v=>{if(!v)return '';for(const k in v){if(pgNorm(k)===na)return v[k]};return ''};
- const meu=busca(p.vinc); if(meu)return meu;
- if(p.orig){                                          // cópia do dia: herda o parâmetro do modelo
-   const m=pgRows().find(x=>x&&!x.data&&x.t===p.orig);
-   if(m&&m!==p)return busca(m.vinc);
+function pgVincDeps(p,a){                           // agendas marcadas da atividade (aceita valor antigo: string)
+ if(!p)return [];
+ const na=pgNorm(a); if(!na)return [];
+ const busca=v=>{
+   if(!v)return [];
+   for(const k in v){if(pgNorm(k)===na){
+     const val=v[k];
+     return Array.isArray(val)?val.filter(Boolean):(val?[val]:[]);
+   }}
+   return [];
+ };
+ let d=busca(p.vinc);
+ if(!d.length&&p.orig){                             // cópia do dia: herda o parâmetro do modelo
+   const m=pgRows().find(x=>x&&x.t===p.orig&&!x.orig);
+   if(m&&m!==p)d=busca(m.vinc);
  }
- return '';
+ return d;
 }
+function pgVincDep(p,a){return pgVincDeps(p,a)[0]||''}
 /* RESPONSÁVEL da linha: escala escolhida na mão > texto digitado > parâmetro 🔗 do dia */
 function pgRespInfo(it,p){
+ const deps=p?pgVincDeps(p,it&&it.a):[];            // agendas marcadas no 🔗 (podem ser várias)
  if(it&&it.refs&&it.refs.length){
    const evs=it.refs.map(id=>(S.EV||[]).find(x=>x&&x.id===id));
    const vivos=evs.filter(Boolean);
-   if(vivos.length)return {txt:vivos.map(e=>e.t||'').join(' · '),stale:evs.some(e=>!e)};
-   return {txt:'',stale:true};
+   if(vivos.length)return {txt:vivos.map(e=>e.t||'').join(' · '),stale:evs.some(e=>!e),deps:deps};
+   return {txt:'',stale:true,deps:deps};
  }
- if(it&&it.r)return {txt:it.r,stale:false};
- const dep=p?pgVincDep(p,it&&it.a):'';
- if(dep&&PGDATA){
-   const evs=pgEscalas(PGDATA).filter(e=>e.dep===dep);
-   if(evs.length)return {txt:evs.map(e=>e.t||'').join(' · '),stale:false};
+ if(it&&it.r)return {txt:it.r,stale:false,deps:deps};
+ if(deps.length&&PGDATA){
+   const evs=pgEscalas(PGDATA).filter(e=>deps.indexOf(e.dep)>-1);
+   if(evs.length)return {txt:evs.map(e=>e.t||'').join(' · '),stale:false,deps:deps};
  }
- return {txt:'',stale:false};
+ return {txt:'',stale:false,deps:deps};
 }
 function pgRespTxt(it,p){const i=pgRespInfo(it,p);return i.stale&&!i.txt?'escala removida':i.txt}
 function pgLista(){
@@ -3008,12 +3035,17 @@ function renderProg(){
        const edc=f=>ed?' contenteditable="true" onblur="pgEditCell('+gi+','+k+',\''+f+'\',this)" onkeydown="pgKeyCell(event)"':'';
        const ri=pgRespInfo(it,p);
        let resp=ri.stale?'<span class="pgstale" title="A escala vinculada foi excluída – clique para reatribuir">⚠ escala removida</span>':escOf(ri.txt);
-       if(!ri.txt&&!ri.stale&&ed)resp='<span class="pgph">👤 escolher</span>';
-       const vinc=pgVincDep(p,it.a);
+       if(!ri.txt&&!ri.stale&&ed){
+         const nomes=(ri.deps||[]).map(d=>(D(d)||{}).n||d).join(', ');
+         resp='<span class="pgph" title="'+(nomes
+           ?'Agenda '+escOf(nomes)+' – nenhuma escala em '+pgDataBR(PGDATA)+'. Clique para escolher outra ou lançar a escala'
+           :'Sem vínculo – clique para escolher uma escala do dia ou digitar um nome')+'">👤 escolher</span>';
+       }
+       const vincDeps=ri.deps||[];
        rows+='<tr>'+
          '<td class="cH"'+edc('h')+'>'+escOf(it.h)+'</td>'+
          '<td class="cAt"'+edc('a')+'>'+escOf(it.a)+
-           (vinc?'<span class="pglink" title="Vinculada à agenda '+escOf((D(vinc)||{}).n||vinc)+' (parâmetro 🔗)">🔗</span>':'')+'</td>'+
+           (vincDeps.length?'<span class="pglink" title="Vinculada às agendas '+escOf(vincDeps.map(d=>(D(d)||{}).n||d).join(', '))+' (parâmetro 🔗)">🔗</span>':'')+'</td>'+
          '<td class="cRe'+(adm?' pgclik':'')+'"'+(adm?' onclick="openPgPick('+gi+','+k+')" title="Clique para escolher uma escala do dia ou digitar um nome"':'')+'>'+resp+'</td>'+
          (comObs?'<td class="cObs"'+edc('o')+'>'+escOf(it.o||'')+'</td>':'')+
          (ed?'<td class="cAcoes"><button class="btn mini del" title="Remover atividade" onclick="pgDelItem('+gi+','+k+')">🗑</button></td>':'')+
