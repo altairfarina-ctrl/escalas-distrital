@@ -512,8 +512,8 @@ footer .sw input{width:16px;height:16px}
 .pgttl .pgo{color:var(--muted);font-weight:600;font-size:12.5px}
 .pgacts{margin-left:auto;display:flex;gap:6px}
 .pgtab .cH{width:98px;font-weight:800;color:var(--blue);white-space:nowrap}
-.pgtab .cAt{font-weight:600}
-.pgtab .cRe{width:24%;color:var(--muted);font-weight:600}
+.pgtab .cAt{width:26%;font-weight:600}                 /* Responsável colado na Atividade */
+.pgtab .cRe{width:32%;color:var(--muted);font-weight:600}
 .oftab tbody tr.pgblk td{background:var(--blue);color:#fff;font:800 12.5px var(--f-display);letter-spacing:.06em;
   padding:7px 14px;border-bottom:none}
 .modal.tall{max-width:560px;max-height:86vh;overflow:auto}
@@ -539,7 +539,7 @@ footer .sw input{width:16px;height:16px}
   border:1.5px solid var(--purple);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .pgbadge.modelo{color:var(--blue);border-color:var(--blue)}   /* fonte dos vínculos 🔗 */
 .pgbadge.copia{color:var(--muted);border-color:var(--border-2)}  /* herda do modelo */
-.pgtab .cObs{width:20%;color:var(--muted);font-weight:600}
+.pgtab .cObs{width:36%;color:var(--muted);font-weight:600}
 .pgtab .cAcoes{width:46px;text-align:right;white-space:nowrap}
 .pgtab [contenteditable="true"]{cursor:text;border-radius:7px;outline:none}
 .pgtab [contenteditable="true"]:hover{box-shadow:inset 0 0 0 1.5px var(--border-2);background:rgba(47,140,255,.05)}
@@ -2389,8 +2389,8 @@ function pgCriarInst(mi,silencioso){
  return inst;
 }
 function openPgEdit(gi){                          // ✏️: com dia escolhida, o modelo primeiro vira cópia do dia
- if(!canAdmin())return semPermissaoPg();
  const all=pgRows(), p=all[gi]; if(!p)return false;
+ if(!pgEdita(p))return semPermissaoPg();          // modelo: só admin · cópia do dia: também o membro/líder
  if(PGDATA&&!p.data){
    const inst=pgCriarInst(gi,true); if(!inst)return false;
    return openPg(false,pgRows().indexOf(inst));
@@ -2402,7 +2402,7 @@ function pgKeyCell(ev){
  if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();ev.currentTarget.blur()}
 }
 function pgEditCell(gi,k,campo,el){
- if(!canAdmin()){renderProg();return}
+ if(!pgEditaGi(gi)){renderProg();return}
  const p=pgRows()[gi], it=p&&p.itens&&p.itens[k];
  if(!it)return;
  let v=String(el.textContent==null?'':el.textContent).replace(/\s+/g,' ').trim();
@@ -2417,7 +2417,7 @@ function pgEditCell(gi,k,campo,el){
  savePg(); sbPgPush(); renderProg(); toast('Programação salva ✔');
 }
 function pgAddItem(gi){
- if(!canAdmin())return semPermissaoPg();
+ if(!pgEditaGi(gi))return semPermissaoPg();
  const p=pgRows()[gi]; if(!p)return;
  const its=p.itens||[];
  const h=its.length?(its[its.length-1].h||'00h00'):'00h00';   // herda o último horário (fica na ordem)
@@ -2426,7 +2426,7 @@ function pgAddItem(gi){
  toast('Atividade adicionada ✔ – clique nela para editar');
 }
 function pgDelItem(gi,k){
- if(!canAdmin())return semPermissaoPg();
+ if(!pgEditaGi(gi))return semPermissaoPg();
  const p=pgRows()[gi], it=p&&p.itens&&p.itens[k]; if(!it)return;
  if(!confirm('Remover a atividade "'+it.a+'" desta programação?'))return;
  p.itens.splice(k,1);
@@ -2434,7 +2434,7 @@ function pgDelItem(gi,k){
 }
 /* ---- 👤 escolher a escala da linha (ou digitar um nome na mão) ---- */
 function openPgPick(gi,k){
- if(!canAdmin())return semPermissaoPg();
+ if(!pgEditaGi(gi))return semPermissaoPg();
  const p=pgRows()[gi], it=p&&p.itens&&p.itens[k]; if(!it)return;
  if(!PGDATA){toast('Escolha o dia (📅) primeiro – as escalas são por data');return}
  pgPk={gi:gi,k:k};
@@ -2923,6 +2923,14 @@ function pgRows(){const c=S.church||'-';
                    if(!sbAtivo())savePg(); }           // no Supabase a semente vai para o banco só no 1º edit (sbPgPush)
  return PGSTORE[c]}
 function semPermissaoPg(){toast('Somente administradores gerenciam a programação');return false}
+/* permissão por programação (17/12): os MODELOS e o 🔗 Vincular são dos admins;
+   a CÓPIA do dia (datada) também os membros/líderes editam, alteram, excluem e remontam */
+function pgEdita(p){
+ if(!p)return false;
+ if(canAdmin())return true;                       // Admin Distrital (todas) / Local (a dele)
+ return !!p.data && S.role==='membro';            // membro/líder mexe só na cópia da data
+}
+function pgEditaGi(gi){return pgEdita(pgRows()[gi])}
 
 function pgHora(s){const m=/^\s*(\d{1,2})\s*[:hH]\s*(\d{1,2})\s*$/.exec(String(s==null?'':s));
   return m?{h:+m[1],m:+m[2]}:null}
@@ -3102,7 +3110,8 @@ function renderProg(){
      const gi=all.indexOf(p), its=pgSort(p.itens);
      const eD=!!(PGDATA&&p.data===PGDATA);              // é a cópia datada que está na tela
      const comObs=eD||p.itens.some(it=>it&&(it.o||(it.refs&&it.refs.length)));
-     const ed=adm&&eD;                                  // edição inline só na cópia do dia (opção a)
+     const podeEd=pgEdita(p);                           // modelo: admin · cópia do dia: também o membro/líder
+     const ed=podeEd&&eD;                               // edição inline só na cópia do dia (opção a)
      const ncol=3+(comObs?1:0)+(ed?1:0);
      let rows='', bAnt='\u0001';
      for(const it of its){
@@ -3130,13 +3139,13 @@ function renderProg(){
          '<td class="cH"'+edc('h')+'>'+escOf(it.h)+'</td>'+
          '<td class="cAt"'+edc('a')+'>'+escOf(it.a)+
            (vincDeps.length?'<span class="pglink" title="Vinculada às agendas '+escOf(vincDeps.map(d=>(D(d)||{}).n||d).join(', '))+' (parâmetro 🔗)">🔗</span>':'')+'</td>'+
-         '<td class="cRe'+(adm?' pgclik':'')+'"'+(adm?' onclick="openPgPick('+gi+','+k+')" title="Clique para escolher uma escala do dia ou digitar um nome"':'')+'>'+resp+'</td>'+
+         '<td class="cRe'+(podeEd?' pgclik':'')+'"'+(podeEd?' onclick="openPgPick('+gi+','+k+')" title="Clique para escolher uma escala do dia ou digitar um nome"':'')+'>'+resp+'</td>'+
          (comObs?'<td class="cObs"'+edc('o')+'>'+escOf(it.o||'')+'</td>':'')+
          (ed?'<td class="cAcoes"><button class="btn mini del" title="Remover atividade" onclick="pgDelItem('+gi+','+k+')">🗑</button></td>':'')+
          '</tr>';
      }
      let acts='';
-     if(adm){
+     if(podeEd){                                       // editar/excluir: admin no modelo, membro também na cópia
        if(!p.data&&PGDATA)acts+='<button class="btn mini" title="Cria a cópia deste dia – o modelo não muda" onclick="pgCriarInst('+gi+')">📋 Usar em '+pgDataBR(PGDATA)+'</button> ';
        acts+='<button class="btn mini azul" title="Alterar" onclick="openPgEdit('+gi+')">✏️</button> ';
        if(!(PGDATA&&!p.data))acts+='<button class="btn mini del" title="Excluir" onclick="delPg('+gi+')">🗑</button> ';
@@ -3167,7 +3176,9 @@ function renderProg(){
 }
 /* ---- cadastro (alterar / excluir) ---- */
 function openPg(paste,i){
- if(!canAdmin())return semPermissaoPg();
+ const alvo=(i===undefined||i===null)?null:pgRows()[i];
+ if(alvo===null){ if(!canAdmin())return semPermissaoPg(); }      // nova programação / colar: só admin
+ else if(!pgEdita(alvo))return semPermissaoPg();                 // modelo: só admin · cópia: também o membro
  pgEdit=(i===undefined||i===null)?null:i;
  $('pgT').textContent=pgEdit===null?'＋ Nova programação':'✏️ Alterar programação';
  $('pgSave').innerHTML=pgEdit===null?'💾 Cadastrar':'💾 Salvar alterações';
@@ -3189,7 +3200,9 @@ function openPg(paste,i){
 }
 function closePg(){$('pgOvl').classList.remove('on');pgEdit=null}
 function salvarPg(){
- if(!canAdmin())return semPermissaoPg();
+ const all=pgRows();
+ if(pgEdit===null){ if(!canAdmin())return semPermissaoPg(); }    // cadastrar nova: só admin
+ else if(!pgEdita(all[pgEdit]))return semPermissaoPg();          // alterar: modelo (admin) ou cópia (membro também)
  let txt=String($('pgItens').value||''), t=$('pgTitulo').value.trim();
  const dia=$('pgDia').value, data=$('pgData').value||'';
  if(!t){   // colou começando pelo nome? primeira linha só com texto vira o título
@@ -3199,7 +3212,7 @@ function salvarPg(){
  const itens=pgParse(txt);
  if(!t){toast('Dê um título à programação (ex.: Culto de Domingo)');return false}
  if(!itens.length){toast('Nenhuma atividade com horário – confira as linhas');return false}
- const novo=(pgEdit===null), all=pgRows();
+ const novo=(pgEdit===null);
  if(novo)all.push({t:t,dia:dia,data:data,obs:'',itens:itens});
  else{
    const p=all[pgEdit]; if(!p)return false;
@@ -3219,8 +3232,8 @@ function salvarPg(){
  return true;
 }
 function delPg(i){
- if(!canAdmin())return semPermissaoPg();
  const all=pgRows(), p=all[i]; if(!p)return false;
+ if(!pgEdita(p))return semPermissaoPg();
  const msg=p.data?'Excluir a programação "'+p.t+'" ('+pgDataBR(p.data)+')?\n\nEssa ação não pode ser desfeita.'
    :'Excluir a programação "'+p.t+'"?\n\nEssa ação não pode ser desfeita.';
  if(!confirm(msg))return false;

@@ -5,16 +5,6 @@
 
 ---
 
-## 0. Programação datada + Escalas do dia — **IMPLEMENTADA, AGUARDANDO APROVAÇÃO (não publicar)**
-
-**Registrado em:** 17/12/2026 · **Status:** pronto na branch `feat/prog-data-escala` (main intacta) — **visualizar e aprovar antes de publicar** (sem `git push` / deploy no Vercel sem o aval).
-
-- **O que foi pedido e feito:** unir "Escalas" e "Programação" — escolher uma **data** na barra da Programação, ver o modelo do **dia da semana** correspondente (ou copiar um modelo / criar do zero) e a coluna **Responsável** preenchida com **as escalas daquele dia**, ao vivo (mudou a escala → a programação muda sozinha), com coluna **Observação**, edição inline só da cópia da data (opção "a" decidida pelo usuário), impressão/PDF completos e o botão **🔗 Vincular** na barra (ao lado de "Nova programação") que abre os parâmetros **de todos os modelos de uma vez** (quarta, domingo, sábado) — parametrizou o modelo, escolhe o dia e **tudo se lista sozinho**; **o que não for vinculado fica editável na mão** (clique → escala do dia ou nome digitado). Refinos do mesmo lote: **chips com várias agendas** por atividade (Responsável soma todas) e **gravação automática**; em **"ver todas"** os vínculos continuam aparecendo (a cópia usa a própria data; o modelo mostra a agenda vinculada ou usa hoje se for o dia dele); célula editada **sem fundo branco** (transparente, vale em qualquer tema); botão de **tema (Automático/Escuro/Claro)** no menu de cima, disponível em **qualquer aba**; e **permissões por teste**: só **Admin Distrital** e **Admin Local** editam/vinculam programação — o Local só na igreja dele, o Distrital em todas.
-- **Refinos do mesmo lote (17/12, 2º pedido):** **"← Voltar"** no lugar de "✕ dia" na barra; **escolher o dia já cria sozinho a cópia datada** de cada modelo do dia da semana (a programação abre com os vínculos 🔗 prontos para editar – o modelo não muda); **selos definindo quem é MODELO**: `🔗 modelo` (azul) nos cards e nas abas do Vincular, `↳ cópia`/`🗓 dia específico` (neutro) nas cópias; e o modal **🔗 Vincular** reformulado – **um modelo por vez em abas**, cada **atividade em acordeão** (uma linha aberta por vez) com o resumo das agendas marcadas ao lado, **linha sem vínculo fica neutra** (transparente/pontilhada) e **vinculada destaca em azul**, atualizando na hora a cada marcação.
-- **Sem mudança de banco:** tudo em `programs.dados` jsonb (campos novos `data`/`orig`/`dia`/`refs`/`o`/`vinc`) — reversível só pela branch.
-- **Testes:** suíte completa verde (**38 suítes / 1286 asserções / 0 FAIL**; `test_pgdata_body.js` com **131** – inclui abas, acordeão, selos, "← Voltar" e a cópia automática do dia).
-- **Para avaliar:** `git checkout feat/prog-data-escala` → abrir o app → aba **Programação** → escolher uma data (ex.: 13/01) → a **cópia do dia já nasce sozinha** e editável → clicar em Responsável / abrir **🔗 Vincular** (abas por modelo) → imprimir. Se **não gostar**: `git checkout main` e nada muda.
-
 ## 1. Excluir escala e manter a digitação anterior — **RESOLVIDA (sem pendência)**
 
 **Registrado em:** 18/10/2026 · **Encerrado:** 18/10/2026
@@ -86,6 +76,17 @@
 ---
 
 ## Concluídas
+
+### Programação datada + Escalas do dia (modelo → cópia, 🔗 Vincular, colunas e permissões) — **PUBLICADA em 17/12/2026**
+
+**Registrado em:** 17/12/2026 · **Encerrado:** 17/12/2026 — branch `feat/prog-data-escala` → `main` → **Vercel no ar** (aval do usuário: "feito isso pode publicar").
+
+- **O que foi pedido e feito:** unir "Escalas" e "Programação" — escolher uma **data** na barra, ver o modelo do **dia da semana** (ou copiar um modelo / criar do zero), coluna **Responsável** com **as escalas daquele dia** ao vivo (mudou a escala → a programação muda sozinha), coluna **Observação**, edição inline **só da cópia da data** (opção "a"), impressão/PDF completos e botão **🔗 Vincular** com os parâmetros **de todos os modelos de uma vez**; **o que não for vinculado fica editável na mão**. Refinos: **chips com várias agendas** por atividade; **"ver todas"** mantém os vínculos à mostra; célula editada **sem fundo branco**; botão de **tema (Automático/Escuro/Claro)** em qualquer aba.
+- **Refinos do 2º lote (17/12):** **"← Voltar"** na barra; **escolher o dia já cria sozinho a cópia datada** (o modelo não muda); **selos** `🔗 modelo` (azul) × `↳ cópia`/`🗓 dia específico` (neutro) em cards e abas; modal **🔗 Vincular** com **abas por modelo** + **acordeão por atividade**, linha sem vínculo **neutra** e vinculada **destacada em azul**, com resumo ao lado e gravação automática.
+- **Colunas da tabela (17/12):** `ATIVIDADE` **26%** · `RESPONSÁVEL` **32%** (colado na Atividade, antes em `auto` ~56% com a Responsável lá no fim) · `OBSERVAÇÃO` **36%** (mais centralizado, antes 20% colado na direita).
+- **Permissões (17/12, alteração do lote):** **modelos e 🔗 Vincular = só Admin Distrital / Admin Local** (criar, alterar, excluir, **📋 copiar modelo**, escolher responsável no modelo); **a cópia do dia também os Membros/Líderes editam** — colunas horário/atividade/observação, **inserir/remover atividade**, escolher responsável, alterar título pelo modal e **excluir a cópia**. Visitante continua só visualização. Base: função nova `pgEdita(p)`.
+- **Sem mudança de banco:** tudo em `programs.dados` jsonb (campos `data`/`orig`/`dia`/`refs`/`o`/`vinc`) — **os vínculos já cadastrados permanecem**; reversível só pelo histórico do git.
+- **Testes:** suíte completa verde **38 suítes / 1301 asserções / 0 FAIL** (`test_pgdata_body.js` com **146** — abas, acordeão, selos, "← Voltar", cópia automática e a seção **17b**: o membro edita/exclui a cópia e não toca no modelo).
 
 ### Item 9 — 📱 Abas duplicadas no celular + "vai pro login"
 
