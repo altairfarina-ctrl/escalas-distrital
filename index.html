@@ -537,6 +537,8 @@ footer .sw input{width:16px;height:16px}
   background:var(--head-bg);border:1.5px solid var(--border-2);border-radius:999px;padding:7px 12px;white-space:nowrap}
 .pgbadge{font:800 11px var(--f-display);letter-spacing:.05em;text-transform:uppercase;color:var(--purple);
   border:1.5px solid var(--purple);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.pgbadge.modelo{color:var(--blue);border-color:var(--blue)}   /* fonte dos vínculos 🔗 */
+.pgbadge.copia{color:var(--muted);border-color:var(--border-2)}  /* herda do modelo */
 .pgtab .cObs{width:20%;color:var(--muted);font-weight:600}
 .pgtab .cAcoes{width:46px;text-align:right;white-space:nowrap}
 .pgtab [contenteditable="true"]{cursor:text;border-radius:7px;outline:none}
@@ -580,6 +582,27 @@ footer .sw input{width:16px;height:16px}
   text-transform:uppercase;color:var(--day-name);margin:16px 2px 8px;padding-bottom:6px;
   border-bottom:1.5px solid var(--line)}
 .vincgrp:first-child{margin-top:0}
+/* modal 🔗: UM modelo por vez (abas) + atividade em acordeão; vinculada destaca, sem vínculo fica neutra */
+.vinctabs{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 13px}
+.vtab{padding:8px 13px;border-radius:999px;border:1.5px solid var(--border-2);background:var(--surface);
+  color:var(--muted);font:800 12.5px var(--f-display);letter-spacing:.03em;cursor:pointer}
+.vtab:hover{border-color:var(--blue);color:var(--ink)}
+.vtab.on{border-color:var(--purple);background:rgba(139,92,246,.14);color:var(--purple)}
+.vincsec{display:none}
+.vincsec.on{display:block}
+.vincrow{border:1.5px solid var(--border);border-radius:13px;background:var(--surface);margin-bottom:8px;overflow:hidden}
+.vincrh{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;user-select:none}
+.vincrh .vname{font-weight:800}
+.vincrh .vsum{margin-left:auto;font:700 12.5px var(--f-body);color:var(--muted);text-align:right;min-width:0}
+.vincrh .varrow{color:var(--muted);font-size:11px;flex:0 0 auto;transition:transform .15s}
+.vincrow.open .varrow{transform:rotate(180deg)}
+.vincrow .chips{display:none;padding:0 13px 13px}
+.vincrow.open .chips{display:flex}
+/* atividade com vínculo fica destacada; as demais em cor neutra */
+.vincrow.on{border-color:var(--blue);background:rgba(47,140,255,.07)}
+.vincrow.on .vname{color:var(--blue)}
+.vincrow:not(.on){background:transparent;border-style:dashed}
+.vincrow:not(.on) .vname{color:var(--muted)}
 
 /* ===== responsive ===== */
 @media (max-width:980px){
@@ -963,7 +986,7 @@ footer .sw input{width:16px;height:16px}
         <label class="pgsel" title="Escolher o dia – traz a programação do dia da semana com as escalas lançadas">📅
           <input type="date" id="pgDiaSel" onchange="pgSetData(this.value)"></label>
         <span class="pgwd" id="pgWd" style="display:none"></span>
-        <button class="btn mini" id="pgClrData" style="display:none" onclick="pgSetData('')" title="Voltar a ver todas as programações">✕ dia</button>
+        <button class="btn mini" id="pgClrData" style="display:none" onclick="pgSetData('')" title="Voltar a ver todas as programações">← Voltar</button>
         <input class="ctl" id="pgBusca" placeholder="🔍 Buscar por título, atividade ou responsável" oninput="renderProg()">
         <div class="grow"></div>
         <button class="btn roxo" id="pgVincBtn" onclick="openPgVinc()" title="Ligar as atividades dos modelos às agendas das escalas (quem não vincular fica manual)">🔗 Vincular</button>
@@ -2478,29 +2501,59 @@ function openPgVinc(){
  const all=pgRows();
  const lista=all.filter(p=>p&&(!p.orig||!all.some(m=>m&&m.t===p.orig&&!m.orig))); // modelos + datas especiais; cópias herdam do modelo
  const deps=deptList().slice().sort(azNomes);
+ const depNome={}; deps.forEach(d=>depNome[d.id]=d);
  $('pgVincT').textContent='🔗 Vincular atividades às escalas';
- $('pgVincSub').innerHTML='Marque as agendas de cada atividade – <b>pode marcar várias</b>: ao escolher o dia, o '+
-   '<b>Responsável</b> recebe quem estiver escalado em <b>qualquer uma</b> das agendas marcadas. '+
+ $('pgVincSub').innerHTML='Aqui aparecem só as <b>programações MODELO</b> (as que não são cópia): é nelas que os vínculos 🔗 são gravados – as <b>cópias do dia</b> (🗓) herdam sozinhas e não precisam de nada. '+
+   'Marque as agendas de cada atividade – <b>pode marcar várias</b>: ao escolher o dia, o <b>Responsável</b> recebe quem estiver escalado em <b>qualquer uma</b> das agendas marcadas. '+
    '<b>O que não marcar fica livre</b> – clique na linha e escreva na mão. <b>Salva automaticamente</b> a cada marcação.'+
    (PGDATA?'<br><small>Na data '+pgDataBR(PGDATA)+' as cópias do dia herdam estes vínculos.</small>':'');
- let h='';
- lista.forEach(p=>{
-   const gi=all.indexOf(p);
+ const secs=[];
+ lista.forEach(p=>{                          // só modelos com atividades viram aba
    const ats=[], visto=new Set();
    (p.itens||[]).forEach(it=>{const n=pgNorm(it&&it.a); if(n&&!visto.has(n)){visto.add(n);ats.push(it.a)}});
-   if(!ats.length)return;
-   h+='<div class="vincgrp"><b>'+escOf(p.t)+'</b><span class="pgq">'+pgQuando(p)+'</span></div>'+
-     ats.map(a=>{
-       const marc=pgVincDeps(p,a);
-       return '<div class="f"><label>'+escOf(a)+'</label><div class="chips" data-pg="'+gi+'" data-a="'+escOf(a)+'">'+
-         deps.map(d=>'<button type="button" class="chip'+(marc.indexOf(d.id)>-1?' on':'')+'" data-dep="'+escOf(d.id)+'" '+
-           'onclick="pgVincChip(this)"><span class="pgdot" style="background:'+d.c+'"></span>'+
-           escOf((d.sigla?d.sigla+' · ':'')+d.n)+'</button>').join('')+'</div></div>';
-     }).join('');
+   if(ats.length)secs.push({p:p,gi:all.indexOf(p),ats:ats});
  });
- $('pgVincLista').innerHTML=h||'<div class="pgaviso">Nenhuma programação para parametrizar.</div>';
+ if(!secs.length){
+   $('pgVincLista').innerHTML='<div class="pgaviso">Nenhuma programação para parametrizar.</div>';
+ }else{
+   // UM modelo por vez (abas) – cada atividade é uma linha que abre os chips (acordeão)
+   let h='<div class="vinctabs">'+secs.map((s,i)=>
+     '<button type="button" class="vtab'+(i?'':' on')+'" onclick="pgVincTab('+i+')">'+escOf(s.p.t)+'</button>').join('')+'</div>';
+   h+=secs.map((s,si)=>{
+     const p=s.p;
+     const tipo=p.orig?'<span class="pgbadge copia">↳ cópia órfã</span>':'<span class="pgbadge modelo">🔗 modelo</span>';
+     return '<div class="vincsec'+(si?'':' on')+'">'+
+       '<div class="vincgrp"><b>'+escOf(p.t)+'</b><span class="pgq">'+pgQuando(p)+'</span>'+tipo+'</div>'+
+       s.ats.map((a,ai)=>{
+         const marc=pgVincDeps(p,a);
+         const nomes=marc.map(id=>{const d=depNome[id];return d?(d.sigla?d.sigla+' · '+d.n:d.n):id});
+         return '<div class="vincrow'+(marc.length?' on':'')+(ai?'':' open')+'">'+
+           '<div class="vincrh" onclick="pgVincRow(this)">'+
+             '<span class="vname">'+escOf(a)+'</span>'+
+             '<span class="vsum">'+(nomes.length?escOf(nomes.join(' · ')):'— livre')+'</span>'+
+             '<span class="varrow">▾</span></div>'+
+           '<div class="chips" data-pg="'+s.gi+'" data-a="'+escOf(a)+'">'+
+             deps.map(d=>'<button type="button" class="chip'+(marc.indexOf(d.id)>-1?' on':'')+'" data-dep="'+escOf(d.id)+'" '+
+               'onclick="pgVincChip(this)"><span class="pgdot" style="background:'+d.c+'"></span>'+
+               escOf((d.sigla?d.sigla+' · ':'')+d.n)+'</button>').join('')+'</div>'+
+           '</div>';
+       }).join('')+'</div>';
+   }).join('');
+   $('pgVincLista').innerHTML=h;
+ }
  $('pgVincOk').textContent='✔ salva automático a cada marcação';
  $('pgVincOvl').classList.add('on');
+}
+function pgVincTab(si){                      // um modelo por vez
+ const box=$('pgVincLista'); if(!box)return;
+ Array.prototype.forEach.call(box.querySelectorAll('.vincsec'),(s,i)=>s.classList.toggle('on',i===si));
+ Array.prototype.forEach.call(box.querySelectorAll('.vtab'),(b,i)=>b.classList.toggle('on',i===si));
+}
+function pgVincRow(el){                      // acordeão: uma atividade aberta por vez
+ const row=el&&el.parentNode; if(!row)return;
+ const sec=row.parentNode;
+ if(sec&&sec.querySelectorAll)Array.prototype.forEach.call(sec.querySelectorAll('.vincrow'),r=>{if(r!==row)r.classList.remove('open')});
+ row.classList.toggle('open');
 }
 function closePgVinc(){if($('pgVincOvl'))$('pgVincOvl').classList.remove('on')}
 function pgVincChip(btn){
@@ -2530,6 +2583,12 @@ function pgVincGrava(){
    if(!novos[gi])novos[gi]={};
    const on=Array.prototype.slice.call(g.querySelectorAll('.chip.on')).map(c=>c.dataset.dep).filter(Boolean);
    if(on.length)novos[gi][g.dataset.a]=on;        // sem marcação: a atividade sai do vínculo
+    const row=g.parentNode;                        // resumo: atividade vinculada destaca; sem vínculo fica neutra
+    if(row&&row.classList&&row.classList.contains('vincrow')){
+      const nomes=Array.prototype.slice.call(g.querySelectorAll('.chip.on')).map(c=>(c.textContent||'').replace(/\s+/g,' ').trim()).filter(Boolean);
+      row.classList.toggle('on',nomes.length>0);
+      const sum=row.querySelector('.vsum'); if(sum)sum.textContent=nomes.length?nomes.join(' · '):'— livre';
+    }
  });
  let n=0;
  Object.keys(novos).forEach(gi=>{
@@ -2916,6 +2975,14 @@ function pgDiaFim(iso){const d=pgDiaDe(iso);return !d?'':(d==='Domingo'?'Domingo
 function pgSetData(v){
  PGDATA=(v&&/^\d{4}-\d{2}-\d{2}$/.test(String(v)))?String(v):'';
  if($('pgDiaSel')&&$('pgDiaSel').value!==PGDATA)$('pgDiaSel').value=PGDATA;
+ if(PGDATA&&canAdmin()){
+   // escolher o dia já cria a cópia datada de cada modelo do dia da semana:
+   // a programação abre com os vínculos 🔗 prontos e editável – o modelo não muda
+   const dia=pgDiaDe(PGDATA), all=pgRows();
+   all.filter(p=>p&&!p.data&&p.dia===dia).forEach(m=>{
+     if(!all.some(p=>p&&p.data===PGDATA&&(p.orig||p.t)===m.t))pgCriarInst(all.indexOf(m),true);
+   });
+ }
  renderProg();
 }
 function pgEscalas(iso){return (S.EV||[]).filter(e=>e&&e.d===iso)}
@@ -3075,7 +3142,10 @@ function renderProg(){
        if(!(PGDATA&&!p.data))acts+='<button class="btn mini del" title="Excluir" onclick="delPg('+gi+')">🗑</button> ';
      }
      acts+='<button class="btn mini" title="Imprimir só esta programação" onclick="imprimirProg('+gi+')">🖨</button>';
-     const badge=(p.data&&PGDATA)?'<span class="pgbadge"'+(p.orig?' title="cópia do modelo '+escOf(p.orig)+'"':'')+'>🗓 dia específico</span>':'';
+      // definição visível: MODELO (sem orig) grava os vínculos 🔗; CÓPIA (orig) herda e não tem parâmetro próprio
+      const badge=p.orig
+        ? '<span class="pgbadge copia" title="Cópia do modelo '+escOf(p.orig)+' – herda os vínculos 🔗 e vale só para a data">'+(p.data&&PGDATA?'🗓 dia específico':'↳ cópia de '+escOf(p.orig))+'</span>'
+        : '<span class="pgbadge modelo" title="Programação MODELO: é aqui que os vínculos 🔗 são gravados – as cópias do dia herdam automaticamente">🔗 modelo</span>';
      return '<div class="pgcard">'+
       '<div class="pghead"><div class="pgttl"><b>'+escOf(p.t)+'</b><span class="pgq">'+pgQuando(p)+'</span>'+badge+
         (p.obs?'<span class="pgo">'+escOf(p.obs)+'</span>':'')+'</div>'+
